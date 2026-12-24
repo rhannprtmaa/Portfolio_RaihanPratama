@@ -1,0 +1,8 @@
+{
+  "name": "EM — Minimalist Personal Portfolio",
+  "description": "Monochrome editorial personal portfolio featuring a curved project ribbon, dense case grid, indexed collaboration archive, and interactive case studies.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

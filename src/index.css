@@ -1,0 +1,260 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  --font-condensed: "Barlow Condensed", -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-display: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-sans: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+}
+
+/* LIGHT MODE: Studio Putih & Tinta (Crisp architectural studio paper + deep graphite ink) */
+:root {
+  --bg-canvas: #f5f6f5;
+  --bg-surface: #ffffff;
+  --bg-elevated: #eaeeec;
+  --bg-overlay: rgba(245, 246, 245, 0.92);
+  --border-hairline: #d4dad7;
+  --border-strong: #9ca5a1;
+  --ink-primary: #0b0d0c;
+  --ink-secondary: #424a47;
+  --ink-muted: #656e6a;
+  --accent-solid: #111514;
+  --accent-ink: #f5f6f5;
+  --ribbon-from: #171c1b;
+  --ribbon-via: #262c2a;
+  --ribbon-to: #111514;
+  --ribbon-ink: #f4f6f5;
+  --ribbon-border: rgba(38, 44, 42, 0.55);
+  --service-bar-from: #1b201f;
+  --service-bar-via: #0e1110;
+  --service-bar-to: #242a28;
+  --service-bar-ink: #f4f6f5;
+  --service-sheen: rgba(255, 255, 255, 0.28);
+  --spotlight-core: rgba(168, 178, 174, 0.28);
+}
+
+/* DARK MODE: Graphite & Perak (Deep mineral obsidian + brushed metallic silver) */
+.dark {
+  --bg-canvas: #050606;
+  --bg-surface: #0b0d0c;
+  --bg-elevated: #121514;
+  --bg-overlay: rgba(5, 6, 6, 0.92);
+  --border-hairline: #1f2422;
+  --border-strong: #3a423f;
+  --ink-primary: #f4f6f5;
+  --ink-secondary: #a6aeab;
+  --ink-muted: #6c7471;
+  --accent-solid: #e4e8e6;
+  --accent-ink: #050606;
+  --ribbon-from: #e4e8e6;
+  --ribbon-via: #cfd5d3;
+  --ribbon-to: #a4acaa;
+  --ribbon-ink: #0e1110;
+  --ribbon-border: rgba(182, 190, 187, 0.55);
+  --service-bar-from: #8a928f;
+  --service-bar-via: #eef1ef;
+  --service-bar-to: #949c99;
+  --service-bar-ink: #050606;
+  --service-sheen: rgba(255, 255, 255, 0.9);
+  --spotlight-core: rgba(110, 120, 116, 0.18);
+}
+
+@layer base {
+  html {
+    background-color: var(--bg-canvas);
+    color: var(--ink-primary);
+    font-family: var(--font-sans);
+    scroll-padding-top: 5.5rem;
+  }
+
+  body {
+    background-color: var(--bg-canvas);
+    color: var(--ink-primary);
+    letter-spacing: 0.01em;
+    overflow-x: hidden;
+    transition:
+      background-color 260ms cubic-bezier(0.16, 1, 0.3, 1),
+      color 260ms cubic-bezier(0.16, 1, 0.3, 1);
+  }
+
+  ::selection {
+    background-color: var(--accent-solid);
+    color: var(--accent-ink);
+  }
+
+  h1,
+  h2,
+  h3,
+  h4 {
+    font-family: var(--font-display);
+    text-wrap: balance;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--ink-primary);
+    outline-offset: 2px;
+  }
+}
+
+/* Unified Studio Lighting Grade — Light Studio Putih & Tinta */
+.studio-hero-grade {
+  background:
+    radial-gradient(
+      ellipse 56% 72% at 78% 36%,
+      rgba(176, 185, 181, 0.52) 0%,
+      rgba(206, 213, 210, 0.32) 38%,
+      rgba(245, 246, 245, 0) 76%
+    ),
+    radial-gradient(
+      ellipse 60% 52% at 20% 88%,
+      rgba(190, 198, 195, 0.34) 0%,
+      rgba(245, 246, 245, 0) 74%
+    ),
+    linear-gradient(180deg, #f5f6f5 0%, #eef1ef 62%, #e7ebe9 100%);
+}
+
+/* Unified Mineral-Graphite Studio Spotlight Backdrop — Dark Mode */
+.dark .studio-hero-grade {
+  background:
+    radial-gradient(
+      ellipse 58% 74% at 80% 34%,
+      rgba(126, 136, 132, 0.72) 0%,
+      rgba(86, 94, 91, 0.46) 34%,
+      rgba(38, 43, 41, 0.22) 64%,
+      rgba(5, 6, 6, 0) 100%
+    ),
+    radial-gradient(
+      ellipse 64% 56% at 24% 88%,
+      rgba(92, 100, 97, 0.44) 0%,
+      rgba(48, 54, 52, 0.24) 44%,
+      rgba(5, 6, 6, 0) 78%
+    ),
+    linear-gradient(180deg, #050606 0%, #090b0a 56%, #0d100f 100%);
+}
+
+.studio-closing-grade {
+  background:
+    radial-gradient(
+      ellipse 56% 68% at 74% 52%,
+      rgba(182, 190, 187, 0.42) 0%,
+      rgba(218, 223, 221, 0.2) 45%,
+      rgba(245, 246, 245, 0) 80%
+    ),
+    linear-gradient(180deg, #f5f6f5 0%, #ebeeec 100%);
+}
+
+.dark .studio-closing-grade {
+  background:
+    radial-gradient(
+      ellipse 56% 70% at 76% 52%,
+      rgba(122, 132, 128, 0.56) 0%,
+      rgba(72, 80, 77, 0.3) 40%,
+      rgba(5, 6, 6, 0) 80%
+    ),
+    radial-gradient(
+      ellipse 52% 48% at 22% 84%,
+      rgba(84, 92, 89, 0.32) 0%,
+      rgba(5, 6, 6, 0) 74%
+    ),
+    linear-gradient(180deg, #050606 0%, #0a0c0b 100%);
+}
+
+/* Tactile Kinetic Ribbons (Auto-Adapting Dark Silver ↔ Light Anodized Graphite) */
+.tactical-ribbon {
+  border-top: 1px solid var(--ribbon-border);
+  border-bottom: 1px solid var(--ribbon-border);
+  background-image: linear-gradient(
+    90deg,
+    var(--ribbon-from),
+    var(--ribbon-via),
+    var(--ribbon-to)
+  );
+  color: var(--ribbon-ink);
+}
+
+.tactical-service-bar {
+  background-image: linear-gradient(
+    90deg,
+    var(--service-bar-from),
+    var(--service-bar-via),
+    var(--service-bar-to)
+  );
+}
+
+@keyframes marquee-scroll {
+  0% {
+    transform: translate3d(0, 0, 0);
+  }
+  100% {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+
+.animate-marquee {
+  display: flex;
+  width: max-content;
+  animation: marquee-scroll 26s linear infinite;
+  will-change: transform;
+}
+
+.animate-marquee-reverse {
+  display: flex;
+  width: max-content;
+  animation: marquee-scroll 30s linear infinite reverse;
+  will-change: transform;
+}
+
+.animate-marquee-slow {
+  display: flex;
+  width: max-content;
+  animation: marquee-scroll 34s linear infinite;
+  will-change: transform;
+}
+
+.animate-marquee-slow-reverse {
+  display: flex;
+  width: max-content;
+  animation: marquee-scroll 38s linear infinite reverse;
+  will-change: transform;
+}
+
+.marquee-wrapper:hover .animate-marquee,
+.marquee-wrapper:hover .animate-marquee-reverse,
+.marquee-wrapper:hover .animate-marquee-slow,
+.marquee-wrapper:hover .animate-marquee-slow-reverse {
+  animation-play-state: paused;
+}
+
+/* Game-Menu Service Selector Sheen (Compositor-Only) */
+@keyframes silver-sheen {
+  0% {
+    transform: translate3d(-120%, 0, 0) skewX(-22deg);
+    opacity: 0.72;
+  }
+  100% {
+    transform: translate3d(260%, 0, 0) skewX(-22deg);
+    opacity: 0;
+  }
+}
+
+.animate-silver-sheen {
+  animation: silver-sheen 520ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  will-change: transform, opacity;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-marquee,
+  .animate-marquee-reverse,
+  .animate-marquee-slow,
+  .animate-marquee-slow-reverse,
+  .animate-silver-sheen {
+    animation: none;
+  }
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
+}
