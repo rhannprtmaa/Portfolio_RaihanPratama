@@ -106,10 +106,11 @@ export function ServiceGameMenu({
         <div className="flex flex-col items-center text-center">
           <div className="flex items-center gap-3 font-mono text-[10px] font-medium tracking-[0.26em] text-[var(--ink-muted)] uppercase">
             <span className="h-[4px] w-[4px] bg-[var(--ink-muted)]" aria-hidden="true" />
-            <span>04 · SERVICE CAPABILITIES</span>
+            <span>What I build</span>
             <span className="h-[4px] w-[4px] bg-[var(--ink-muted)]" aria-hidden="true" />
           </div>
 
+          <h2 className="mt-2 uppercase">Services</h2>
           <div className="mt-4 flex items-center gap-2.5 sm:gap-3">
             <button
               type="button"

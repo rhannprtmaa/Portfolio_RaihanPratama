@@ -12,7 +12,6 @@ export type ThemeMode = 'dark' | 'light';
 
 interface ThemeContextValue {
   theme: ThemeMode;
-  setTheme: (next: ThemeMode) => void;
   toggleTheme: () => void;
   sfxEnabled: boolean;
   toggleSfx: () => void;
@@ -22,99 +21,71 @@ interface ThemeContextValue {
 const ThemeContext = createContext<ThemeContextValue | null>(null);
 
 function getInitialTheme(): ThemeMode {
-  if (typeof window === 'undefined') return 'dark';
   try {
-    const saved = window.localStorage.getItem('rhann-theme');
-    if (saved === 'light' || saved === 'dark') return saved;
+    return localStorage.getItem('rhann-theme') === 'light' ? 'light' : 'dark';
   } catch {
-    // Ignore storage restriction
+    return 'dark';
   }
-  return 'dark';
 }
 
 export function ThemeProvider({ children }: { children: ReactNode }) {
-  const [theme, setThemeState] = useState<ThemeMode>(getInitialTheme);
+  const [theme, setTheme] = useState<ThemeMode>(getInitialTheme);
   const [sfxEnabled, setSfxEnabled] = useState(false);
-  const audioCtxRef = useRef<AudioContext | null>(null);
+  const sounds = useRef<{ select: HTMLAudioElement; toggle: HTMLAudioElement } | null>(null);
 
   useEffect(() => {
-    const root = document.documentElement;
-    if (theme === 'dark') {
-      root.classList.add('dark');
-    } else {
-      root.classList.remove('dark');
-    }
+    document.documentElement.classList.toggle('dark', theme === 'dark');
     try {
-      window.localStorage.setItem('rhann-theme', theme);
+      localStorage.setItem('rhann-theme', theme);
     } catch {
-      // Ignore storage restriction
+      // The theme still works when browser storage is disabled.
     }
   }, [theme]);
 
-  useEffect(() => {
-    return () => {
-      if (audioCtxRef.current) {
-        void audioCtxRef.current.close();
-      }
-    };
+  useEffect(() => () => {
+    sounds.current?.select.pause();
+    sounds.current?.toggle.pause();
   }, []);
 
-  const playHudClick = useCallback(
-    (pitchOffset = 0) => {
-      if (!sfxEnabled) return;
-      try {
-        const AudioCtx = window.AudioContext;
-        if (!AudioCtx) return;
-        if (!audioCtxRef.current) {
-          audioCtxRef.current = new AudioCtx();
-        }
-        const ctx = audioCtxRef.current;
-        if (ctx.state === 'suspended') {
-          void ctx.resume();
-        }
-        const osc = ctx.createOscillator();
-        const gain = ctx.createGain();
-        osc.type = 'triangle';
-        const now = ctx.currentTime;
-        osc.frequency.setValueAtTime(520 + pitchOffset * 55, now);
-        osc.frequency.exponentialRampToValueAtTime(210, now + 0.058);
-        gain.gain.setValueAtTime(0.055, now);
-        gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.064);
-        osc.connect(gain);
-        gain.connect(ctx.destination);
-        osc.start(now);
-        osc.stop(now + 0.068);
-      } catch {
-        // Ignore audio playback errors on restricted devices
-      }
-    },
-    [sfxEnabled]
-  );
-
-  const setTheme = useCallback(
-    (next: ThemeMode) => {
-      setThemeState(next);
-      playHudClick(next === 'light' ? 2 : -1);
-    },
-    [playHudClick]
-  );
-
-  const toggleTheme = useCallback(() => {
-    setThemeState((prev) => {
-      const next = prev === 'dark' ? 'light' : 'dark';
-      playHudClick(next === 'light' ? 2 : -1);
-      return next;
-    });
-  }, [playHudClick]);
+  const playHudClick = useCallback((pitchOffset = 0) => {
+    const sound = sounds.current?.select;
+    if (!sound) return;
+    sound.currentTime = 0;
+    sound.playbackRate = 1 + Math.max(-2, Math.min(2, pitchOffset)) * 0.1;
+    void sound.play().catch(() => {});
+  }, []);
 
   const toggleSfx = useCallback(() => {
-    setSfxEnabled((prev) => !prev);
-  }, []);
+    if (sounds.current) {
+      sounds.current.select.pause();
+      sounds.current.toggle.pause();
+      sounds.current = null;
+      setSfxEnabled(false);
+      return;
+    }
+    const select = new Audio('/select.wav');
+    const toggle = new Audio('/toggle.wav');
+    select.volume = 0.46;
+    toggle.volume = 0.32;
+    select.preservesPitch = false;
+    toggle.preservesPitch = false;
+    sounds.current = { select, toggle };
+    setSfxEnabled(true);
+    playHudClick(1);
+  }, [playHudClick]);
+
+  const toggleTheme = useCallback(() => {
+    const next = theme === 'dark' ? 'light' : 'dark';
+    setTheme(next);
+    const sound = sounds.current?.toggle;
+    if (!sound) return;
+    sound.currentTime = 0;
+    sound.playbackRate = next === 'light' ? 1.15 : 0.84;
+    void sound.play().catch(() => {});
+  }, [theme]);
 
   return (
-    <ThemeContext.Provider
-      value={{ theme, setTheme, toggleTheme, sfxEnabled, toggleSfx, playHudClick }}
-    >
+    <ThemeContext.Provider value={{ theme, toggleTheme, sfxEnabled, toggleSfx, playHudClick }}>
       {children}
     </ThemeContext.Provider>
   );
@@ -122,8 +93,6 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
 
 export function useTheme(): ThemeContextValue {
   const ctx = useContext(ThemeContext);
-  if (!ctx) {
-    throw new Error('useTheme must be used inside ThemeProvider');
-  }
+  if (!ctx) throw new Error('useTheme must be used inside ThemeProvider');
   return ctx;
 }

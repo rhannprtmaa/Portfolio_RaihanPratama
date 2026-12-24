@@ -350,8 +350,8 @@ export function ClosingAboutFooter({
           <div className="mt-14 overflow-hidden border-t border-[var(--border-hairline)] pt-6 pb-4 sm:mt-16">
             <div
               aria-hidden="true"
-              className="flex select-none items-end justify-between text-[var(--border-strong)]/80"
-              style={{ fontFamily: 'var(--font-condensed)' }}
+              className="flex select-none items-end justify-between text-[var(--ink-primary)]"
+              style={{ fontFamily: 'Anton, sans-serif' }}
             >
               {FOOTER_LETTERS.map((item, idx) => (
                 <motion.span
@@ -365,7 +365,7 @@ export function ClosingAboutFooter({
                     delay: idx * 0.03,
                     ease: [0.16, 1, 0.3, 1],
                   }}
-                  className={`inline-block text-[clamp(2.35rem,9.8vw,10.5rem)] leading-[0.84] font-bold tracking-tight ${item.cls}`}
+                  className={`inline-block text-[clamp(2.35rem,9.8vw,10.5rem)] leading-[0.84] font-normal tracking-tight ${item.cls}`}
                 >
                   {item.char}
                 </motion.span>

@@ -49,33 +49,28 @@ export function DenseCaseGrid({ projects, onSelectProject }: DenseCaseGridProps)
       id="projects"
       className="scroll-mt-16 overflow-hidden border-b border-[var(--border-hairline)] bg-[var(--bg-canvas)] transition-colors duration-300"
     >
-      {/* Kinetic Tilted Transition Band Echoing Video Reference */}
-      <div className="relative overflow-hidden py-5">
-        <div
-          aria-hidden="true"
-          className="tactical-ribbon marquee-wrapper -mx-6 w-[calc(100%+3rem)] -rotate-[1.2deg] overflow-hidden py-2"
-        >
-          <div className="animate-marquee">
-            {[0, 1].map((dup) => (
-              <div
-                key={dup}
-                className="flex shrink-0 items-center gap-8 pr-8 font-mono text-[10.5px] font-semibold tracking-[0.22em] uppercase"
-              >
-                {[
-                  'SELECTED PROJECTS',
-                  'SYSTEM ARCHITECTURE',
-                  'FULL-STACK & CLOUD',
-                  'WEBGL & INTERACTIVE',
-                ].map((label, i) => (
-                  <span key={`${dup}-${i}`} className="flex items-center gap-8 whitespace-nowrap">
-                    <span>{label}</span>
-                    <span className="h-[4px] w-[4px] bg-current" />
-                  </span>
-                ))}
-              </div>
-            ))}
-          </div>
-        </div>
+      <div className="project-band relative overflow-hidden" aria-hidden="true">
+        {['animate-marquee-reverse', 'animate-marquee'].map((animation, i) => (
+          <motion.div
+            key={animation}
+            initial={{ x: i ? '-40%' : '40%' }}
+            whileInView={{ x: '0%' }}
+            transition={{ duration: .9, ease: [.16, 1, .3, 1] }}
+            className="project-strip"
+          >
+            <div className={animation}>
+              {[0, 1].map(copy => (
+                <div key={copy} className="flex shrink-0 items-center">
+                  {[0, 1, 2, 3, 4].map(item => (
+                    <span key={item} className="inline-flex items-center">
+                      PROJECTS <span className="project-star">✦</span>
+                    </span>
+                  ))}
+                </div>
+              ))}
+            </div>
+          </motion.div>
+        ))}
       </div>
 
       <div className="mx-auto max-w-[1380px] px-5 pt-12 pb-20 sm:px-8 lg:px-12 lg:pt-16 lg:pb-28">
@@ -89,7 +84,7 @@ export function DenseCaseGrid({ projects, onSelectProject }: DenseCaseGridProps)
         >
           <div>
             <p className="font-mono text-[10px] tracking-[0.2em] text-[var(--ink-muted)] uppercase tabular-nums">
-              05 · ENGINEERING ARCHIVE ({String(filteredProjects.length).padStart(2, '0')} SYSTEMS)
+              {filteredProjects.length} projects
             </p>
             <h2 className="mt-2 font-display text-3xl font-bold tracking-[-0.02em] text-[var(--ink-primary)] uppercase lg:text-4xl">
               SELECTED PROJECTS
@@ -172,23 +167,24 @@ export function DenseCaseGrid({ projects, onSelectProject }: DenseCaseGridProps)
         {layoutMode === 'grid' ? (
           <motion.div
             layout
-            className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 lg:gap-5"
+            className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3"
           >
             <AnimatePresence mode="popLayout">
               {visibleProjects.map((project, idx) => (
                 <motion.article
                   key={project.id}
                   layout
-                  initial={{ opacity: 0, y: 18 }}
-                  animate={{ opacity: 1, y: 0 }}
+                  initial={{ opacity: 0, y: 58, rotate: idx % 2 ? 4 : -4 }}
+                  whileInView={{ opacity: 1, y: 0, rotate: 0 }}
+                  viewport={{ once: true, amount: 0.06 }}
                   exit={{ opacity: 0, scale: 0.96 }}
-                  whileHover={{ y: -4 }}
+                  whileHover={{ y: -7, rotate: idx % 2 ? 1 : -1, transition: { duration: .2 } }}
                   transition={{
-                    duration: 0.3,
-                    delay: Math.min(idx * 0.04, 0.2),
+                    duration: 0.55,
+                    delay: (idx % 3) * .065,
                     ease: [0.16, 1, 0.3, 1],
                   }}
-                  className="group relative flex flex-col border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-4 transition-colors duration-150 hover:border-[var(--border-strong)] sm:p-5"
+                  className="portfolio-card group relative flex flex-col p-4 sm:p-5"
                 >
                   {/* Visual Plate */}
                   <button
@@ -212,7 +208,7 @@ export function DenseCaseGrid({ projects, onSelectProject }: DenseCaseGridProps)
 
                   {/* Primary Title & Year */}
                   <div className="mt-4 flex items-baseline justify-between gap-2">
-                    <h3 className="truncate font-display text-base font-bold tracking-tight text-[var(--ink-primary)] uppercase">
+                    <h3 className="font-display text-xl font-bold tracking-tight text-[var(--ink-primary)] uppercase">
                       {project.title}
                     </h3>
                     <span className="font-mono text-[11px] text-[var(--ink-muted)] tabular-nums shrink-0">
@@ -225,14 +221,14 @@ export function DenseCaseGrid({ projects, onSelectProject }: DenseCaseGridProps)
                     {project.index} · {project.category} · {project.role}
                   </p>
 
-                  <p className="mt-2.5 line-clamp-2 flex-1 text-[13px] leading-relaxed text-[var(--ink-secondary)]">
+                  <p className="mt-2.5 flex-1 text-sm leading-relaxed text-[var(--ink-secondary)]">
                     {project.summary}
                   </p>
 
                   {/* Unboxed Tech Stack Line (Zero-Pill Discipline) */}
-                  <p className="mt-3 truncate font-mono text-[10px] tracking-[0.06em] text-[var(--ink-muted)]">
-                    {project.techStack.join(' · ')}
-                  </p>
+                  <ul className="mt-4 flex flex-wrap gap-1.5">
+                    {project.techStack.map(tool => <li key={tool} className="tech-chip">{tool}</li>)}
+                  </ul>
 
                   {/* Bottom Tactical Actions */}
                   <div className="mt-4 flex items-center gap-2 border-t border-[var(--border-hairline)] pt-4">

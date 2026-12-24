@@ -1,5 +1,5 @@
 import { ArrowUpRight, Check, Download, Github, Linkedin, Mail } from 'lucide-react';
-import { motion, useScroll, useTransform } from 'motion/react';
+import { motion, useReducedMotion, useScroll, useTransform, type MotionValue } from 'motion/react';
 import { useRef, useState } from 'react';
 import { useTheme } from '../context/ThemeContext';
 import { EXPERIENCES, PROFILE, TECH_TOOLS } from '../data/portfolioData';
@@ -15,22 +15,41 @@ const ABOUT_TICKER = [
   'FULL-STACK & CLOUD SYSTEMS',
 ];
 
+function AboutLetter({ letter, index, progress }: {
+  letter: string;
+  index: number;
+  progress: MotionValue<number>;
+}) {
+  const start = [0, .24, .05, .32, .1, .18, .36][index];
+  const enter = useTransform(progress, [start, start + .53], [0, 1]);
+  const y = useTransform(enter, [0, 1], ['65%', '0%']);
+  const rotate = useTransform(enter, [0, 1], [index % 2 ? -58 : 45, 0]);
+  const scale = useTransform(enter, [0, .8, 1], [.1, 1.06, 1]);
+  return (
+    <motion.span className="inline-block" style={{ y, rotate, scale, opacity: enter }}>
+      {letter}
+    </motion.span>
+  );
+}
+
 export function AboutDossierSection({ onOpenContact }: AboutDossierSectionProps) {
   const { playHudClick } = useTheme();
   const [downloaded, setDownloaded] = useState(false);
   const [copiedEmail, setCopiedEmail] = useState(false);
   const [imgError, setImgError] = useState(false);
-  const cardRef = useRef<HTMLDivElement | null>(null);
-
+  const stage = useRef<HTMLDivElement>(null);
+  const reduced = useReducedMotion();
   const { scrollYProgress } = useScroll({
-    target: cardRef,
-    offset: ['start end', 'center center'],
+    target: stage,
+    offset: ['start end', 'start 35%'],
   });
-
-  // Scroll-driven spring depth zoom-in inspired by reference dossier reveal (compositor-only)
-  const cardScale = useTransform(scrollYProgress, [0, 0.85], [0.94, 1]);
-  const cardOpacity = useTransform(scrollYProgress, [0, 0.45], [0.55, 1]);
-  const cardY = useTransform(scrollYProgress, [0, 0.85], [28, 0]);
+  const titleProgress = useTransform(scrollYProgress, [.01, .53], [0, 1]);
+  const cardScale = useTransform(scrollYProgress, [.38, .73, .93], [1.24, 1.06, 1]);
+  const cardClip = useTransform(scrollYProgress, [.36, .87], [
+    'inset(0% 48% 0% 48% round 1.25rem)',
+    'inset(-2% -2% -2% -2% round 1.25rem)',
+  ]);
+  const cardY = useTransform(scrollYProgress, [.35, .87], [100, 0]);
 
   const handleDownloadCv = () => {
     playHudClick(1);
@@ -90,13 +109,13 @@ export function AboutDossierSection({ onOpenContact }: AboutDossierSectionProps)
       {/* Kinetic Ticker Band Header */}
       <div
         aria-hidden="true"
-        className="tactical-ribbon marquee-wrapper overflow-hidden py-2"
+        className="tactical-ribbon marquee-wrapper overflow-hidden py-3"
       >
         <div className="animate-marquee">
-          {[0, 1].map((dup) => (
+          {[0, 1, 2, 3].map((dup) => (
             <div
               key={dup}
-              className="flex shrink-0 items-center gap-8 pr-8 font-mono text-[10px] font-semibold tracking-[0.2em] uppercase"
+              className="flex shrink-0 items-center gap-8 pr-8 font-mono text-sm font-bold tracking-[0.12em] uppercase sm:text-lg"
             >
               {ABOUT_TICKER.map((item, idx) => (
                 <span key={`${dup}-${idx}`} className="flex items-center gap-8 whitespace-nowrap">
@@ -111,27 +130,21 @@ export function AboutDossierSection({ onOpenContact }: AboutDossierSectionProps)
 
       {/* Main Dossier Stage */}
       <div className="mx-auto max-w-[1200px] px-5 py-16 sm:px-8 sm:py-24 lg:px-12 lg:py-28">
-        {/* Kinetic Staggered Section Title */}
-        <motion.div
-          initial={{ opacity: 0, y: 18 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true, amount: 0.4 }}
-          transition={{ duration: 0.55, ease: [0.16, 1, 0.3, 1] }}
-          className="mb-10 flex flex-col items-center text-center sm:mb-12"
-        >
-          <span className="font-mono text-[10px] tracking-[0.22em] text-[var(--ink-muted)] uppercase">
-            01 · ENGINEER DOSSIER
-          </span>
-          <h2 className="mt-2 font-display text-[clamp(2rem,5vw,3.5rem)] font-bold tracking-[-0.03em] text-[var(--ink-primary)] uppercase">
-            ABOUT ME
+        <div ref={stage} className="mb-10 text-center sm:mb-14">
+          <h2 className="about-title" aria-label="About me">
+            {reduced ? 'ABOUT ME' : (
+              <span aria-hidden="true">
+                {Array.from('ABOUTME').map((letter, index) => (
+                  <AboutLetter key={index} letter={letter} index={index} progress={titleProgress} />
+                ))}
+              </span>
+            )}
           </h2>
-        </motion.div>
+        </div>
 
-        {/* Scroll-Scaled Architectural Dossier Frame */}
         <motion.div
-          ref={cardRef}
-          style={{ scale: cardScale, opacity: cardOpacity, y: cardY }}
-          className="relative border border-[var(--border-strong)] bg-[var(--bg-surface)] p-5 shadow-[0_24px_60px_rgba(0,0,0,0.08)] transition-colors duration-300 dark:shadow-[0_28px_70px_rgba(0,0,0,0.65)] sm:p-8 lg:p-10"
+          style={reduced ? undefined : { scale: cardScale, clipPath: cardClip, y: cardY }}
+          className="portfolio-card relative origin-top p-6 sm:p-8 lg:p-10"
         >
           {/* Tactical Corner Reticles */}
           <span
@@ -154,7 +167,7 @@ export function AboutDossierSection({ onOpenContact }: AboutDossierSectionProps)
           <div className="grid grid-cols-1 gap-8 md:grid-cols-12 md:items-center lg:gap-10">
             {/* Portrait Frame Column */}
             <div className="md:col-span-4">
-              <div className="overflow-hidden border border-[var(--border-hairline)] bg-[var(--bg-elevated)]">
+              <div className="portrait-frame overflow-hidden bg-[var(--bg-elevated)]">
                 {imgError ? (
                   <div className="flex aspect-[3/4] w-full items-center justify-center p-6 text-center font-mono text-xs text-[var(--ink-muted)] uppercase">
                     {PROFILE.fullName}
@@ -185,7 +198,7 @@ export function AboutDossierSection({ onOpenContact }: AboutDossierSectionProps)
                 {PROFILE.subtitle}
               </p>
 
-              <h3 className="mt-2 font-display text-2xl font-bold tracking-tight text-[var(--ink-primary)] sm:text-3xl lg:text-[34px]">
+              <h3 className="mt-2 font-display text-2xl font-bold tracking-tight text-[var(--ink-primary)] sm:text-3xl lg:text-[40px]">
                 {PROFILE.fullName}
               </h3>
 
@@ -248,7 +261,7 @@ export function AboutDossierSection({ onOpenContact }: AboutDossierSectionProps)
                   ) : (
                     <>
                       <Download className="h-3.5 w-3.5" aria-hidden="true" />
-                      Download CV
+                      Download CV (.txt)
                     </>
                   )}
                 </button>

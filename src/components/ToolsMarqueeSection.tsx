@@ -190,19 +190,20 @@ export function ToolsMarqueeSection({ tools }: ToolsMarqueeSectionProps) {
   const rowOne = tools.slice(0, midpoint);
   const rowTwo = tools.slice(midpoint);
 
-  const renderTile = (tool: TechToolItem, key: string) => {
+  const renderTile = (tool: TechToolItem, copy: number) => {
     const isSelected = activeTool.id === tool.id;
     return (
       <button
-        key={key}
+        key={tool.id}
         type="button"
+        tabIndex={copy === 0 ? 0 : -1}
         onMouseEnter={() => setActiveTool(tool)}
         onFocus={() => setActiveTool(tool)}
         onClick={() => {
           playHudClick(1);
           setActiveTool(tool);
         }}
-        className={`group relative flex h-[108px] w-[124px] shrink-0 flex-col items-center justify-center gap-2.5 border px-3 text-center transition-all duration-150 sm:h-[120px] sm:w-[144px] cursor-pointer ${
+        className={`group relative flex rounded-2xl h-[108px] w-[124px] shrink-0 flex-col items-center justify-center gap-2.5 border px-3 text-center transition-all duration-150 sm:h-[120px] sm:w-[144px] cursor-pointer ${
           isSelected
             ? 'border-[var(--ink-primary)] bg-[var(--accent-solid)] text-[var(--accent-ink)]'
             : 'border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[var(--ink-primary)] hover:border-[var(--border-strong)] hover:bg-[var(--bg-elevated)]'
@@ -221,7 +222,7 @@ export function ToolsMarqueeSection({ tools }: ToolsMarqueeSectionProps) {
           </>
         )}
         <TechEmblem iconKey={tool.iconKey} />
-        <span className="font-mono text-[10.5px] font-semibold tracking-[0.06em] uppercase whitespace-nowrap">
+        <span className="font-mono text-xs font-semibold tracking-[0.03em] uppercase whitespace-nowrap">
           {tool.name}
         </span>
       </button>
@@ -238,47 +239,34 @@ export function ToolsMarqueeSection({ tools }: ToolsMarqueeSectionProps) {
           transition={{ duration: 0.5, ease: [0.16, 1, 0.3, 1] }}
         >
           <p className="font-mono text-[10px] tracking-[0.22em] text-[var(--ink-muted)] uppercase">
-            03 · TECHNICAL ARSENAL
+            Tech stack
           </p>
           <h2 className="mt-2 font-display text-[clamp(1.85rem,4.4vw,3.15rem)] font-bold tracking-[-0.03em] text-[var(--ink-primary)] uppercase">
             TOOLS &amp; LANGUAGES
           </h2>
           <p className="mx-auto mt-3 max-w-xl text-sm text-[var(--ink-secondary)]">
-            Production technologies powering scalable backends, cloud deployments, and
-            fluid GPU-accelerated web interfaces.
+            Showcasing my expertise in building scalable, secure, and high-performance cloud infrastructure and backend systems.
           </p>
         </motion.div>
       </div>
 
       {/* Dual Counter-Scrolling Marquee Rows */}
       <div className="mt-10 space-y-3.5 sm:mt-12 sm:space-y-4">
-        <div className="marquee-wrapper overflow-hidden py-1">
-          <div className="animate-marquee-slow">
-            {[0, 1].map((dup) => (
-              <div
-                key={dup}
-                className="flex shrink-0 items-center gap-3.5 pr-3.5 sm:gap-4 sm:pr-4"
-                aria-hidden={dup === 1}
-              >
-                {rowOne.map((tool) => renderTile(tool, `r1-${dup}-${tool.id}`))}
-              </div>
-            ))}
+        {[rowOne, rowTwo].map((row, index) => (
+          <div key={index} className="marquee-wrapper tool-row overflow-hidden py-1">
+            <div className={index ? 'animate-marquee-slow-reverse' : 'animate-marquee-slow'}>
+              {[0, 1, 2, 3].map(copy => (
+                <div
+                  key={copy}
+                  className="flex shrink-0 items-center gap-3.5 pr-3.5 sm:gap-4 sm:pr-4"
+                  aria-hidden={copy !== 0}
+                >
+                  {row.map(tool => renderTile(tool, copy))}
+                </div>
+              ))}
+            </div>
           </div>
-        </div>
-
-        <div className="marquee-wrapper overflow-hidden py-1">
-          <div className="animate-marquee-slow-reverse">
-            {[0, 1].map((dup) => (
-              <div
-                key={dup}
-                className="flex shrink-0 items-center gap-3.5 pr-3.5 sm:gap-4 sm:pr-4"
-                aria-hidden={dup === 1}
-              >
-                {rowTwo.map((tool) => renderTile(tool, `r2-${dup}-${tool.id}`))}
-              </div>
-            ))}
-          </div>
-        </div>
+        ))}
       </div>
 
       {/* Live Inline Technical Specification Inspector (Zero Pills) */}

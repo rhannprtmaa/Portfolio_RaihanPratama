@@ -1,6 +1,7 @@
 import { ArrowLeft, ArrowRight, ArrowUpRight, Code2, Cpu, Eye, X } from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
 import { useEffect, useState } from 'react';
+import { useDialogFocus } from './useDialogFocus';
 import { useTheme } from '../context/ThemeContext';
 import type { ProjectItem } from '../data/portfolioData';
 import { ArtworkVisual } from './ArtworkVisual';
@@ -21,10 +22,12 @@ export function CaseStudyModal({
   onInquire,
 }: CaseStudyModalProps) {
   const { playHudClick } = useTheme();
+  const dialog = useDialogFocus(Boolean(project));
   const [stageView, setStageView] = useState<'visual' | 'architecture'>('visual');
   const [activeNodeIdx, setActiveNodeIdx] = useState(0);
 
   useEffect(() => {
+    dialog.current?.querySelector('[data-case-body]')?.scrollTo(0, 0);
     setStageView('visual');
     setActiveNodeIdx(0);
   }, [project?.id]);
@@ -47,12 +50,9 @@ export function CaseStudyModal({
       }
     };
 
-    const previousOverflow = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
     window.addEventListener('keydown', handleKeyDown);
 
     return () => {
-      document.body.style.overflow = previousOverflow;
       window.removeEventListener('keydown', handleKeyDown);
     };
   }, [project, allProjects, onClose, onNavigate]);
@@ -69,6 +69,8 @@ export function CaseStudyModal({
       {project && (
         <motion.div
           key="case-study-backdrop"
+          ref={dialog}
+          tabIndex={-1}
           role="dialog"
           aria-modal="true"
           aria-labelledby="case-study-title"
@@ -117,7 +119,7 @@ export function CaseStudyModal({
             </div>
 
             {/* Scrollable Engineering Case Study Content */}
-            <div className="flex-1 overflow-y-auto px-5 py-6 sm:px-6 sm:py-7 lg:px-9 lg:py-8">
+            <div data-case-body className="flex-1 overflow-y-auto px-5 py-6 sm:px-6 sm:py-7 lg:px-9 lg:py-8">
               <AnimatePresence mode="wait">
                 <motion.div
                   key={project.id}

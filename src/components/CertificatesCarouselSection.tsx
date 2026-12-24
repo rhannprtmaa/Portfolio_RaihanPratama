@@ -38,11 +38,13 @@ export function CertificatesCarouselSection({
   };
 
   const handlePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (!e.isPrimary || e.button !== 0) return;
+    e.currentTarget.setPointerCapture(e.pointerId);
     touchStartX.current = e.clientX;
   };
 
   const handlePointerUp = (e: React.PointerEvent<HTMLDivElement>) => {
-    if (touchStartX.current === null) return;
+    if (!e.isPrimary || touchStartX.current === null) return;
     const dx = e.clientX - touchStartX.current;
     touchStartX.current = null;
     if (Math.abs(dx) > 48) {
@@ -66,7 +68,7 @@ export function CertificatesCarouselSection({
           className="text-center"
         >
           <p className="font-mono text-[10px] tracking-[0.22em] text-[var(--ink-muted)] uppercase">
-            06 · CREDENTIALS &amp; HONORS
+            {certificates.length} credentials
           </p>
           <h2 className="mt-2 font-display text-[clamp(1.85rem,4.4vw,3.15rem)] font-bold tracking-[-0.03em] text-[var(--ink-primary)] uppercase">
             CERTIFICATES &amp; ACHIEVEMENTS
@@ -78,12 +80,13 @@ export function CertificatesCarouselSection({
         </motion.div>
 
         {/* Main Swipeable Carousel Stage */}
-        <div
-          onPointerDown={handlePointerDown}
-          onPointerUp={handlePointerUp}
-          className="relative mt-10 select-none sm:mt-12"
-        >
-          <div className="relative overflow-hidden border border-[var(--border-strong)] bg-[var(--bg-surface)] p-5 shadow-[0_20px_50px_rgba(0,0,0,0.08)] transition-colors duration-300 dark:shadow-[0_24px_60px_rgba(0,0,0,0.72)] sm:p-8 lg:p-10">
+        <div className="relative mt-10 select-none sm:mt-12">
+          <div
+            onPointerDown={handlePointerDown}
+            onPointerUp={handlePointerUp}
+            onPointerCancel={() => { touchStartX.current = null; }}
+            className="portfolio-card relative touch-pan-y overflow-hidden p-5 sm:p-8 lg:p-10"
+          >
             {/* Tactical Corner Reticles */}
             <span
               aria-hidden="true"
@@ -98,9 +101,13 @@ export function CertificatesCarouselSection({
               <motion.div
                 key={active.id}
                 custom={direction}
-                initial={{ opacity: 0, x: direction * 36 }}
-                animate={{ opacity: 1, x: 0 }}
-                exit={{ opacity: 0, x: direction * -36 }}
+                variants={{
+                  enter: (dir: number) => ({ opacity: 0, x: dir * 55, rotate: dir * 1.5 }),
+                  leave: (dir: number) => ({ opacity: 0, x: dir * -55, rotate: dir * -1.5 }),
+                }}
+                initial="enter"
+                animate={{ opacity: 1, x: 0, rotate: 0 }}
+                exit="leave"
                 transition={{ duration: 0.32, ease: [0.16, 1, 0.3, 1] }}
                 className="grid grid-cols-1 gap-8 lg:grid-cols-12 lg:items-center lg:gap-10"
               >
@@ -134,8 +141,8 @@ export function CertificatesCarouselSection({
 
                 {/* Right Architectural Certificate Specimen Plate */}
                 <div className="lg:col-span-6">
-                  <div className="relative border border-[var(--border-strong)] bg-[var(--bg-canvas)] p-6 sm:p-8">
-                    <div className="border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-5 sm:p-7">
+                  <div className="relative rounded-xl border border-[var(--border-strong)] bg-[var(--bg-canvas)] p-3 sm:p-6">
+                    <div className="rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-4 sm:p-7">
                       <div className="flex items-center justify-between border-b border-[var(--border-hairline)] pb-4">
                         <div className="flex items-center gap-2.5 text-[var(--ink-primary)]">
                           {active.category === 'CERTIFICATION' ? (
