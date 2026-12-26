@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { memo, useCallback, useEffect, useLayoutEffect, useState } from 'react';
 import { AboutDossierSection } from './components/AboutDossierSection';
 import { CaseStudyModal } from './components/CaseStudyModal';
 import { CertificatesCarouselSection } from './components/CertificatesCarouselSection';
@@ -8,7 +8,7 @@ import { ContactDrawer } from './components/ContactDrawer';
 import { DenseCaseGrid } from './components/DenseCaseGrid';
 import { ExperienceStackSection } from './components/ExperienceStackSection';
 import { Header } from './components/Header';
-import { HeroRibbon } from './components/HeroRibbon';
+import { HeroRibbon, type PowerState } from './components/HeroRibbon';
 import { ServiceGameMenu } from './components/ServiceGameMenu';
 import { ToolsMarqueeSection } from './components/ToolsMarqueeSection';
 import {
@@ -16,72 +16,98 @@ import {
   COLLABORATION_INDEX,
   EXPERIENCES,
   PROJECTS,
+  SERVICES,
   TECH_TOOLS,
+  type CredentialView,
   type ProjectItem,
 } from './data/portfolioData';
 
+const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+
 export default function App() {
-  const [selectedProject, setSelectedProject] = useState<ProjectItem | null>(null);
   const [contactOpen, setContactOpen] = useState(false);
+  const openContact = useCallback(() => setContactOpen(true), []);
+  const [reduced, setReduced] = useState(reducedMotion.matches);
+  const [power, setPower] = useState<PowerState>(reduced ? 'ready' : 'standby');
+  const ready = power === 'ready';
+
+  useEffect(() => {
+    const update = () => {
+      setReduced(reducedMotion.matches);
+      if (reducedMotion.matches) setPower('ready');
+    };
+    reducedMotion.addEventListener('change', update);
+    return () => reducedMotion.removeEventListener('change', update);
+  }, []);
+
+  // On a fresh document the fragment's target only exists after power-on.
+  // Leave subsequent anchor navigation and browser history to the browser.
+  useLayoutEffect(() => {
+    if (!ready) {
+      window.scrollTo({ top: 0, behavior: 'instant' });
+      return;
+    }
+    if (!window.location.hash) return;
+    const target = document.getElementById(window.location.hash.slice(1));
+    if (!target) return;
+    target.scrollIntoView({ behavior: 'instant' });
+    const heading = target.querySelector<HTMLElement>('h1, h2') ?? target;
+    if (!heading.hasAttribute('tabindex')) heading.tabIndex = -1;
+    heading.focus({ preventScroll: true });
+  }, [ready]);
 
   return (
-    <div className="min-h-screen bg-[var(--bg-canvas)] text-[var(--ink-primary)] transition-colors duration-300">
-      <Header onOpenContact={() => setContactOpen(true)} />
-
+    <div data-power={power}>
+      {(power === 'starting' || ready) && <Header onOpenContact={openContact} locked={!ready} reduced={reduced} />}
       <main>
-        {/* 1. Opening Zoom-Out Intro + Centered LAODE RAIHAN PRATAMA + Giant Dark/Light Switch & Kinetic Wall */}
-        <HeroRibbon onOpenContact={() => setContactOpen(true)} />
-
-        {/* 2. Scroll-Reveal Software Engineer Dossier + Download CV */}
-        <AboutDossierSection onOpenContact={() => setContactOpen(true)} />
-
-        {/* 3. Sticky Stacking Cards — Experience & Education with Synced Index Rail */}
-        <ExperienceStackSection experiences={EXPERIENCES} />
-
-        {/* 4. Dual Counter-Scrolling Tools & Languages Arsenal + Live Inspector */}
-        <ToolsMarqueeSection tools={TECH_TOOLS} />
-
-        {/* 5. AAA Game-Menu Style Interactive 3D Service Selector */}
-        <ServiceGameMenu
-          onSelectProject={setSelectedProject}
-          onOpenContact={() => setContactOpen(true)}
-        />
-
-        {/* 6. Filterable & Paginated Engineering Projects Grid + Architecture Inspector */}
-        <DenseCaseGrid
-          projects={PROJECTS}
-          onSelectProject={setSelectedProject}
-        />
-
-        {/* 7. Recent Engineering Collaborations Indexed Ledger */}
-        <CollaborationIndex
-          rows={COLLABORATION_INDEX}
-          projects={PROJECTS}
-          onSelectProject={setSelectedProject}
-        />
-
-        {/* 8. Swipeable Certificates & Achievements Carousel */}
-        <CertificatesCarouselSection certificates={CERTIFICATES} />
-
-        {/* 9. Closing Manifesto, Silhouetted Portrait Finale & Monumental rhannprtmaa Footer */}
-        <ClosingAboutFooter
-          onSelectProject={setSelectedProject}
-          onOpenContact={() => setContactOpen(true)}
-        />
+        <HeroRibbon power={power} reduced={reduced} onPowerChange={setPower} onOpenContact={openContact} />
+        {ready && <Portfolio openContact={openContact} />}
       </main>
+      <ContactDrawer open={contactOpen} onClose={() => setContactOpen(false)} />
+    </div>
+  );
+}
 
+const Portfolio = memo(function Portfolio({ openContact }: {
+  openContact: () => void;
+}) {
+  const [selectedProject, setSelectedProject] = useState<ProjectItem | null>(null);
+  const [service, setService] = useState(SERVICES[2]);
+  const [credentials, setCredentials] = useState<CredentialView>({
+    group: 'all',
+    active: CERTIFICATES[0],
+  });
+
+  return (
+    <>
+      <AboutDossierSection onOpenContact={openContact} />
+      <ExperienceStackSection experiences={EXPERIENCES} />
+      <ToolsMarqueeSection tools={TECH_TOOLS} />
+      <ServiceGameMenu
+        activeService={service}
+        onSelectService={setService}
+        onSelectProject={setSelectedProject}
+        onSelectCredential={setCredentials}
+      />
+      <DenseCaseGrid projects={PROJECTS} onSelectProject={setSelectedProject} />
+      <CollaborationIndex
+        rows={COLLABORATION_INDEX}
+        projects={PROJECTS}
+        onSelectProject={setSelectedProject}
+      />
+      <CertificatesCarouselSection view={credentials} onChange={setCredentials} />
+      <ClosingAboutFooter
+        onSelectService={setService}
+        onSelectProject={setSelectedProject}
+        onOpenContact={openContact}
+      />
       <CaseStudyModal
         project={selectedProject}
         allProjects={PROJECTS}
         onClose={() => setSelectedProject(null)}
         onNavigate={(next) => setSelectedProject(next)}
-        onInquire={() => setContactOpen(true)}
+        onInquire={openContact}
       />
-
-      <ContactDrawer
-        open={contactOpen}
-        onClose={() => setContactOpen(false)}
-      />
-    </div>
+    </>
   );
-}
+});

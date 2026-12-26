@@ -1,6 +1,6 @@
 import { motion, useReducedMotion } from 'motion/react';
 import { Fragment, useEffect, useRef, useState, type CSSProperties } from 'react';
-import { useTheme } from '../context/ThemeContext';
+import { playHudClick } from '../sounds';
 import type { ExperienceItem } from '../data/portfolioData';
 
 interface ExperienceStackSectionProps {
@@ -8,7 +8,6 @@ interface ExperienceStackSectionProps {
 }
 
 export function ExperienceStackSection({ experiences }: ExperienceStackSectionProps) {
-  const { playHudClick } = useTheme();
   const [activeIndex, setActiveIndex] = useState(0);
   const reduced = useReducedMotion();
   const markers = useRef<(HTMLSpanElement | null)[]>([]);
@@ -55,7 +54,7 @@ export function ExperienceStackSection({ experiences }: ExperienceStackSectionPr
             <p className="font-mono text-[10px] tracking-[0.22em] text-[var(--ink-muted)] uppercase tabular-nums">
               Career timeline
             </p>
-            <h2 className="mt-2 font-display text-[clamp(1.85rem,4.4vw,3.15rem)] font-bold tracking-[-0.03em] text-[var(--ink-primary)] uppercase">
+            <h2 tabIndex={-1} className="mt-2 font-display text-[clamp(1.85rem,4.4vw,3.15rem)] font-bold tracking-[-0.03em] text-[var(--ink-primary)] uppercase outline-none">
               EXPERIENCE &amp; EDUCATION
             </h2>
           </div>
@@ -124,6 +123,7 @@ export function ExperienceStackSection({ experiences }: ExperienceStackSectionPr
               return (
                 <Fragment key={exp.id}>
                   <span
+                    id={exp.id}
                     ref={el => { markers.current[idx] = el; }}
                     className="experience-marker mt-6 first:mt-0 lg:mt-10"
                     style={offset}

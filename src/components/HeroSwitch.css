@@ -1,0 +1,214 @@
+/* Reserve the final footprint through the opening, profile and ribbons. */
+.hero-core {
+  --switch-ratio: 1.95;
+  --switch-gap: max(-.15 * var(--switch-width), -.22 * var(--title-size));
+  padding-bottom: calc(var(--switch-width) / var(--switch-ratio) + var(--switch-gap));
+}
+
+.hero-switch {
+  --bounce: cubic-bezier(.2, 1.55, .34, 1);
+  position: absolute;
+  inset: auto 0 0;
+  z-index: 2;
+  font-size: var(--switch-width);
+  width: 1em;
+  aspect-ratio: var(--switch-ratio);
+  margin-inline: auto;
+  padding: 0;
+  border-radius: 1em;
+  cursor: pointer;
+  touch-action: pan-y pinch-zoom;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.switch-shell {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: linear-gradient(#786454, #47392f 32%, #30261e 84%, #554336);
+  box-shadow: 0 .04em #271f19, 0 .055em #0c0907, 0 .09em .06em #100e0870;
+  transition: scale .36s var(--bounce);
+  pointer-events: none;
+}
+
+.switch-track {
+  position: absolute;
+  inset: 5%;
+  border-radius: inherit;
+  background: #211913;
+  box-shadow: inset 0 .023em .036em #000b, 0 1px 2px #ffffff33;
+}
+
+.switch-track::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: linear-gradient(90deg, #a73e0c, var(--orange) 68%);
+  box-shadow: inset 0 .018em .036em #48170096;
+  clip-path: inset(0 calc(50% - 50% * var(--dial)) 0 0 round 1em);
+  opacity: 0;
+  transition: opacity .24s;
+}
+
+.hero[data-standby="true"] .switch-track::before {
+  opacity: clamp(0, var(--dial) * 2, .74);
+  transition: none;
+}
+
+/* The rail runs between the knob centres. Its measured width is the drag distance. */
+.switch-rail {
+  position: absolute;
+  inset: 0 calc(.45em / var(--switch-ratio));
+}
+
+.switch-slider {
+  position: absolute;
+  inset: 0;
+  transform: translateX(calc(100% * var(--dial)));
+}
+
+.switch-knob {
+  position: absolute;
+  top: 50%;
+  left: 0;
+  translate: -50% -50%;
+  height: 86%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: radial-gradient(ellipse at 35% 20%, #ffb263, var(--orange) 56%, #fa5e0e 94%);
+  box-shadow: inset 0 .009em .013em #ffffff80, inset 0 -.012em .02em #0002,
+    0 .012em #b9480b, 0 .025em .03em #0005, 0 0 .09em #ff751f38;
+  transition: scale .36s var(--bounce);
+}
+
+.switch-knob::after {
+  content: '';
+  position: absolute;
+  inset: 6.5%;
+  border-radius: inherit;
+  box-shadow: inset 0 1px 3px #0003, 0 1px 1px #fff5;
+}
+
+/* The first press anywhere during the close-up belongs to the real button. */
+.hero[data-entering] .hero-switch::after {
+  content: '';
+  position: fixed;
+  inset: 0;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .hero[data-entering] .switch-shell {
+    --close-up: 2.75;
+    --lift: -.16em;
+    animation: switch-arrive .96s ease-out backwards;
+  }
+}
+
+@media (max-width: 850px) {
+  .hero[data-entering] .switch-shell { --close-up: 1.86; --lift: -.05em; }
+}
+
+@media (max-width: 560px) {
+  .hero[data-entering] .switch-shell { --close-up: 1.55; }
+}
+
+@media (min-width: 561px) and (max-height: 500px) {
+  .hero[data-entering] .switch-shell { --close-up: 2.65; --lift: 0em; }
+}
+
+@keyframes switch-arrive {
+  from { opacity: 0; transform: translateY(var(--lift)) rotate(360deg) scale(var(--close-up)); }
+  10%, 22% {
+    opacity: 1;
+    transform: translateY(var(--lift)) rotate(360deg) scale(var(--close-up));
+    animation-timing-function: cubic-bezier(.48, 0, .73, .38);
+  }
+  55% {
+    transform: translateY(-.04em) rotate(172deg) scale(1.46);
+    animation-timing-function: cubic-bezier(.27, .65, .48, 1);
+  }
+  86% { transform: translateY(0) rotate(-3deg) scale(.98); }
+  to { transform: translateY(0) rotate(0deg) scale(1); }
+}
+
+.switch-lines { display: none; }
+
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  /* Respond just before the pointer reaches the rim, without moving the hit area. */
+  .hero-switch::before {
+    content: '';
+    position: absolute;
+    inset: -.085em;
+    border-radius: inherit;
+  }
+
+  .hero:not([data-entering]) .hero-switch:where(:not([aria-disabled]):hover) .switch-shell {
+    scale: 1.11 1.06;
+  }
+
+  /* Compensate for the wider shell so the knob stays circular. */
+  .hero:not([data-entering]) .hero-switch:where(:not([aria-disabled]):hover) .switch-knob {
+    scale: 1.035 1.084;
+  }
+
+  .switch-lines {
+    position: absolute;
+    top: 50%;
+    translate: 0 -50%;
+    width: min(.586em, 49vw - .5em);
+    height: .6em;
+    pointer-events: none;
+    fill: var(--paper);
+    animation: wind-soften .8s forwards;
+    filter: drop-shadow(0 2px 1px #100e0c99);
+    opacity: 0;
+    transition: opacity .13s, display .13s allow-discrete;
+  }
+  .wind-left { right: 100%; scale: -1 1; }
+  .wind-right { left: 100%; }
+
+  .hero:not([data-entering]) .hero-switch:not([aria-disabled]):hover .switch-lines {
+    display: block;
+    opacity: 1;
+    transition: none;
+  }
+
+  .switch-lines path {
+    transform-box: fill-box;
+    transform-origin: left center;
+    opacity: 0;
+    animation: wind-sweep 1.4s ease-out infinite;
+  }
+  .switch-lines path:nth-child(2) { animation-delay: .045s; }
+  .switch-lines path:nth-child(3) { animation-delay: .018s; }
+  .switch-lines path:nth-child(4) { animation-delay: .09s; }
+  .switch-lines path:nth-child(5) { animation-delay: .14s; }
+  .switch-lines path:nth-child(6) { animation-delay: .105s; }
+}
+
+@keyframes wind-sweep {
+  0% { opacity: 0; transform: translateX(-6%) scale(.04, .25); }
+  6% { opacity: 1; }
+  17% { opacity: 1; transform: translateX(0) scale(1); }
+  24% { opacity: .92; }
+  44%, 100% { opacity: 0; transform: translateX(98%) scale(.05, .66); }
+}
+
+@keyframes wind-soften {
+  0%, 80% { fill-opacity: 1; }
+  to { fill-opacity: .52; }
+}
+
+.hero-switch:focus-visible { outline: 3px solid var(--orange); outline-offset: .08em; }
+.hero-switch:not([aria-disabled]):active { cursor: grabbing; }
+.hero-switch:not([aria-disabled]):active .switch-shell {
+  scale: .975;
+  transition-duration: .08s;
+}
+.hero-switch:not([aria-disabled]):active .switch-knob {
+  scale: .93;
+  transition-duration: .08s;
+}
+.hero-switch[aria-disabled] { cursor: default; }

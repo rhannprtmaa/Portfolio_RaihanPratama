@@ -1,7 +1,7 @@
 import { ArrowUpRight, Check, Download, Github, Linkedin, Mail } from 'lucide-react';
 import { motion, useReducedMotion, useScroll, useTransform, type MotionValue } from 'motion/react';
 import { useRef, useState } from 'react';
-import { useTheme } from '../context/ThemeContext';
+import { playHudClick } from '../sounds';
 import { EXPERIENCES, PROFILE, TECH_TOOLS } from '../data/portfolioData';
 
 interface AboutDossierSectionProps {
@@ -33,7 +33,6 @@ function AboutLetter({ letter, index, progress }: {
 }
 
 export function AboutDossierSection({ onOpenContact }: AboutDossierSectionProps) {
-  const { playHudClick } = useTheme();
   const [downloaded, setDownloaded] = useState(false);
   const [copiedEmail, setCopiedEmail] = useState(false);
   const [imgError, setImgError] = useState(false);
@@ -131,7 +130,7 @@ export function AboutDossierSection({ onOpenContact }: AboutDossierSectionProps)
       {/* Main Dossier Stage */}
       <div className="mx-auto max-w-[1200px] px-5 py-16 sm:px-8 sm:py-24 lg:px-12 lg:py-28">
         <div ref={stage} className="mb-10 text-center sm:mb-14">
-          <h2 className="about-title" aria-label="About me">
+          <h2 className="about-title outline-none" tabIndex={-1} aria-label="About me">
             {reduced ? 'ABOUT ME' : (
               <span aria-hidden="true">
                 {Array.from('ABOUTME').map((letter, index) => (

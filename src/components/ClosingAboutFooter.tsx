@@ -1,11 +1,12 @@
 import { Check, Copy } from 'lucide-react';
 import { motion } from 'motion/react';
 import { useState } from 'react';
-import { PROFILE, PROJECTS, SERVICES, type ProjectItem } from '../data/portfolioData';
+import { PROFILE, PROJECTS, SERVICES, type ProjectItem, type ServiceItem } from '../data/portfolioData';
 import { ArtworkVisual } from './ArtworkVisual';
 import { ManifestoBand } from './ManifestoBand';
 
 interface ClosingAboutFooterProps {
+  onSelectService: (service: ServiceItem) => void;
   onSelectProject: (project: ProjectItem) => void;
   onOpenContact: () => void;
 }
@@ -32,6 +33,7 @@ const FOOTER_LETTERS = [
 ];
 
 export function ClosingAboutFooter({
+  onSelectService,
   onSelectProject,
   onOpenContact,
 }: ClosingAboutFooterProps) {
@@ -58,7 +60,7 @@ export function ClosingAboutFooter({
         muted="ENSURES EVERY SYSTEM ENDURES AT SCALE."
       />
 
-      {/* Dramatic Closing Portrait Stage with Unified Dual-Theme Studio Grade */}
+      {/* Closing portrait */}
       <section className="studio-closing-grade relative overflow-hidden border-b border-[var(--border-hairline)] pt-4 transition-colors duration-300">
         <div
           aria-hidden="true"
@@ -158,7 +160,7 @@ export function ClosingAboutFooter({
               <div className="relative h-[340px] w-auto aspect-[3/4] sm:h-[440px] md:h-[460px]">
                 <svg
                   viewBox="0 0 300 400"
-                  className="h-full w-full overflow-visible drop-shadow-[0_24px_48px_rgba(0,0,0,0.45)] dark:drop-shadow-[0_24px_48px_rgba(0,0,0,0.9)]"
+                  className="h-full w-full overflow-visible drop-shadow-[0_24px_48px_rgba(0,0,0,0.9)]"
                   role="img"
                   aria-label={PROFILE.portraitAlt}
                 >
@@ -272,7 +274,7 @@ export function ClosingAboutFooter({
         </div>
       </section>
 
-      {/* EDITORIAL FOOTER — Seamless Dual-Theme Canvas */}
+      {/* Editorial footer */}
       <footer className="relative overflow-hidden bg-[var(--bg-canvas)] pt-16 transition-colors duration-300">
         <div className="mx-auto max-w-[1380px] px-5 sm:px-8 lg:px-12">
           <div className="grid grid-cols-1 gap-12 lg:grid-cols-12">
@@ -323,7 +325,8 @@ export function ClosingAboutFooter({
                   <a
                     key={s.id}
                     href="#services"
-                    className="whitespace-nowrap transition-colors hover:text-[var(--ink-primary)]"
+                    onClick={() => onSelectService(s)}
+                    className="transition-colors hover:text-[var(--ink-primary)]"
                   >
                     [ {s.title} ]
                   </a>

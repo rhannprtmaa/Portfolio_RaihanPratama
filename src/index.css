@@ -1,5 +1,4 @@
 @import "tailwindcss";
-@custom-variant dark (&:where(.dark, .dark *));
 
 @font-face {
   font-family: Anton;
@@ -29,60 +28,34 @@
 }
 
 :root {
-  color-scheme: light;
-  --paper: #fcf5df;
-  --charcoal: #191a14;
-  --lime: #c4fa39;
-  --lime-gradient: linear-gradient(135deg, #e3ff7a, var(--lime) 60%, #aedb2b);
-  --bg-canvas: #f4edd7;
-  --bg-surface: #fffaf0;
-  --bg-elevated: #e8e2cc;
-  --bg-overlay: rgb(255 251 235 / 93%);
-  --border-hairline: #cec8b2;
-  --border-strong: #807e6f;
-  --ink-primary: var(--charcoal);
-  --ink-secondary: #414235;
-  --ink-muted: #5c5c4d;
-  --accent-solid: #293414;
-  --accent-ink: #ecffb5;
-  --accent-gradient: linear-gradient(135deg, #425323, #263210 60%, #192009);
-  --light-stage: radial-gradient(ellipse at 48% 42%, #fffcf1 12%, var(--paper) 53%, #e6dfbf 105%);
-  --dark-stage: radial-gradient(ellipse at 48% 42%, #24271d 10%, var(--charcoal) 52%, #0c0d0a 95%);
-  --stage-gradient: var(--light-stage);
-  --card-edge: var(--charcoal);
-  --card-shadow: var(--charcoal);
-  --ribbon-from: #24251e;
-  --ribbon-via: #35382a;
-  --ribbon-to: var(--charcoal);
-  --ribbon-ink: var(--paper);
-  --ribbon-border: var(--border-hairline);
-  --service-sheen: rgb(255 255 255 / 28%);
-  --spotlight-core: rgb(163 174 91 / 23%);
-}
-
-.dark {
   color-scheme: dark;
-  --bg-canvas: #11120f;
-  --bg-surface: #1b1d18;
-  --bg-elevated: #282a23;
-  --bg-overlay: rgb(28 30 24 / 94%);
-  --border-hairline: #383a30;
-  --border-strong: #656859;
+  --paper: #fff2da;
+  --charcoal: #201812;
+  --orange: #ff751f;
+  --orange-gradient: linear-gradient(125deg, #ffae5d 0%, var(--orange) 54%, #fc6415 100%);
+  --accent-solid: var(--orange);
+  --accent-gradient: var(--orange-gradient);
+  --accent-ink: #231307;
+  --accent-text: var(--orange);
+  --bg-canvas: #14110f;
+  --bg-surface: #211b17;
+  --bg-elevated: #332820;
+  --bg-overlay: rgb(32 26 22 / 94%);
+  --border-hairline: #4b3b31;
+  --border-strong: #856a58;
   --ink-primary: var(--paper);
-  --ink-secondary: #d2d0bf;
-  --ink-muted: #b1b2a2;
-  --accent-solid: var(--lime);
-  --accent-ink: #171e09;
-  --accent-gradient: var(--lime-gradient);
-  --stage-gradient: var(--dark-stage);
-  --card-edge: #505246;
-  --card-shadow: #070805;
-  --ribbon-from: #f0e7cb;
+  --ink-secondary: #e1cebb;
+  --ink-muted: #bfab9c;
+  --stage-gradient: radial-gradient(ellipse at 48% 42%, #322118 10%, var(--charcoal) 52%, #100e0c 95%);
+  --card-edge: #665041;
+  --card-shadow: #090604;
+  --ribbon-from: #f0dec9;
   --ribbon-via: var(--paper);
-  --ribbon-to: #d5cba9;
+  --ribbon-to: #e4c5a4;
   --ribbon-ink: var(--charcoal);
+  --ribbon-border: var(--border-hairline);
   --service-sheen: rgb(255 255 255 / 80%);
-  --spotlight-core: rgb(158 179 95 / 15%);
+  --spotlight-core: rgb(255 117 31 / 15%);
 }
 
 @layer base {
@@ -98,9 +71,6 @@
     color: var(--ink-primary);
     letter-spacing: 0.01em;
     overflow-x: hidden;
-    transition:
-      background-color 260ms cubic-bezier(0.16, 1, 0.3, 1),
-      color 260ms cubic-bezier(0.16, 1, 0.3, 1);
   }
 
   ::selection {
@@ -323,7 +293,7 @@ main > section h2, .studio-closing-grade h2, footer h2 {
 
 .project-strip + .project-strip {
   rotate: 4deg;
-  background: var(--lime-gradient);
+  background: var(--accent-gradient);
   color: var(--charcoal);
 }
 
@@ -379,12 +349,6 @@ main > section h2, .studio-closing-grade h2, footer h2 {
 #certificates .portfolio-card h3 {
   font: 400 clamp(1.8rem, 3vw, 3.25rem)/1.1 Anton, Impact, sans-serif;
 }
-
-#services .tactical-service-bar {
-  background: var(--accent-gradient);
-}
-
-#services { --service-bar-ink: var(--accent-ink); }
 
 #about-dossier, #experience, #projects, #services, #certificates {
   scroll-margin-top: .75rem;

@@ -1,11 +1,13 @@
-import { ArrowUpRight, Volume2, VolumeX } from 'lucide-react';
-import { motion, useReducedMotion, useScroll } from 'motion/react';
+import { ArrowUpRight } from 'lucide-react';
+import { motion, useScroll } from 'motion/react';
 import { useEffect, useState } from 'react';
-import { useTheme } from '../context/ThemeContext';
 import { PROFILE } from '../data/portfolioData';
+import { playHudClick } from '../sounds';
 
 interface HeaderProps {
   onOpenContact: () => void;
+  locked: boolean;
+  reduced: boolean;
 }
 
 const NAV_LINKS = [
@@ -16,15 +18,14 @@ const NAV_LINKS = [
   { id: 'projects', label: 'Projects' },
 ];
 
-export function Header({ onOpenContact }: HeaderProps) {
-  const { theme, toggleTheme, sfxEnabled, toggleSfx, playHudClick } = useTheme();
+export function Header({ onOpenContact, locked, reduced }: HeaderProps) {
   const [active, setActive] = useState('top');
   const [collapsed, setCollapsed] = useState(false);
   const [hovered, setHovered] = useState<string | null>(null);
-  const reduced = useReducedMotion();
   const { scrollYProgress } = useScroll();
 
   useEffect(() => {
+    if (locked) return;
     const sections = NAV_LINKS.map(({ id }) => document.getElementById(id));
     let lastY = window.scrollY;
     const update = () => {
@@ -45,13 +46,10 @@ export function Header({ onOpenContact }: HeaderProps) {
       window.removeEventListener('scroll', update);
       window.removeEventListener('resize', update);
     };
-  }, [reduced]);
-
-  const themeLabel = theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode';
-  const sfxLabel = sfxEnabled ? 'Mute sound effects' : 'Enable sound effects';
+  }, [reduced, locked]);
 
   return (
-    <header className="site-header" data-section={active} data-collapsed={collapsed && !reduced}>
+    <header className="site-header" inert={locked} data-section={active} data-collapsed={collapsed && !reduced}>
       <a className="wordmark" href="#top" onClick={() => playHudClick()}>
         {PROFILE.wordmark}<span aria-hidden="true">.</span>
       </a>
@@ -81,15 +79,6 @@ export function Header({ onOpenContact }: HeaderProps) {
           Contact <ArrowUpRight size={16} aria-hidden="true" />
         </button>
       </nav>
-      <div className="header-controls">
-        <button type="button" aria-label={sfxLabel} title={sfxLabel} aria-pressed={sfxEnabled} onClick={toggleSfx}>
-          {sfxEnabled ? <Volume2 size={18} /> : <VolumeX size={18} />}
-          <span>SFX</span>
-        </button>
-        <button className="theme-shortcut" type="button" aria-label={themeLabel} onClick={toggleTheme}>
-          <span aria-hidden="true" />
-        </button>
-      </div>
       <motion.div className="reading-progress" aria-hidden="true" style={{ scaleX: scrollYProgress }} />
     </header>
   );

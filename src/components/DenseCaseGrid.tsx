@@ -1,7 +1,7 @@
 import { ArrowUpRight, ChevronLeft, ChevronRight, Code2, LayoutGrid, Rows3 } from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
 import { useState } from 'react';
-import { useTheme } from '../context/ThemeContext';
+import { playHudClick } from '../sounds';
 import type { ProjectCategory, ProjectItem } from '../data/portfolioData';
 import { ArtworkVisual } from './ArtworkVisual';
 
@@ -21,7 +21,6 @@ const CATEGORIES: ProjectCategory[] = [
 const PAGE_SIZE = 6;
 
 export function DenseCaseGrid({ projects, onSelectProject }: DenseCaseGridProps) {
-  const { playHudClick } = useTheme();
   const [activeCategory, setActiveCategory] = useState<ProjectCategory>('All');
   const [layoutMode, setLayoutMode] = useState<'grid' | 'editorial'>('grid');
   const [page, setPage] = useState(0);
@@ -86,7 +85,7 @@ export function DenseCaseGrid({ projects, onSelectProject }: DenseCaseGridProps)
             <p className="font-mono text-[10px] tracking-[0.2em] text-[var(--ink-muted)] uppercase tabular-nums">
               {filteredProjects.length} projects
             </p>
-            <h2 className="mt-2 font-display text-3xl font-bold tracking-[-0.02em] text-[var(--ink-primary)] uppercase lg:text-4xl">
+            <h2 tabIndex={-1} className="mt-2 font-display text-3xl font-bold tracking-[-0.02em] text-[var(--ink-primary)] uppercase outline-none lg:text-4xl">
               SELECTED PROJECTS
             </h2>
           </div>

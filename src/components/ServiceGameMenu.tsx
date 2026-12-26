@@ -1,97 +1,196 @@
-import { ArrowUpRight, ChevronDown, ChevronUp, Volume2, VolumeX } from 'lucide-react';
+import {
+  ArrowUpRight, Award, BriefcaseBusiness, ChevronDown, ChevronUp, Cloud,
+  GitBranch, Medal, Server, Trophy, Users,
+} from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
-import { useCallback, useRef, useState } from 'react';
-import { useTheme } from '../context/ThemeContext';
-import { PROJECTS, SERVICES, type ProjectItem } from '../data/portfolioData';
+import { useRef, useState, type KeyboardEvent, type PointerEvent } from 'react';
+import { playHudClick } from '../sounds';
+import {
+  SERVICES, type CertificateItem, type CredentialView, type ProjectItem,
+  type ServiceItem, type ServicePreview,
+} from '../data/portfolioData';
 import { ArtworkVisual } from './ArtworkVisual';
+import './ServiceGameMenu.css';
 
 interface ServiceGameMenuProps {
+  activeService: ServiceItem;
+  onSelectService: (service: ServiceItem) => void;
   onSelectProject: (project: ProjectItem) => void;
-  onOpenContact: () => void;
+  onSelectCredential: (view: CredentialView) => void;
+}
+
+const ICONS = {
+  work: [BriefcaseBusiness, Cloud],
+  community: [Users, GitBranch],
+  achievements: [Trophy, Medal],
+  certificates: [Award, Server],
+};
+
+function previewContent(preview: ServicePreview) {
+  switch (preview.kind) {
+    case 'project':
+      return { title: preview.entry.title, caption: preview.entry.category, date: preview.entry.year };
+    case 'credential':
+      return { title: preview.entry.title, caption: preview.entry.issuer, date: preview.entry.year };
+    case 'experience':
+      return {
+        title: preview.activity ?? preview.entry.role,
+        caption: preview.entry.organization,
+        date: preview.entry.period,
+      };
+  }
 }
 
 export function ServiceGameMenu({
-  onSelectProject,
-  onOpenContact,
+  activeService, onSelectService, onSelectProject, onSelectCredential,
 }: ServiceGameMenuProps) {
-  const { sfxEnabled, toggleSfx, playHudClick } = useTheme();
-  const [activeIdx, setActiveIdx] = useState(2);
-  const [selectionPulse, setSelectionPulse] = useState(0);
+  const activeIdx = SERVICES.indexOf(activeService);
+  const action = useRef<HTMLAnchorElement>(null);
   const [dragNudge, setDragNudge] = useState(0);
-  const swipePointerIdRef = useRef<number | null>(null);
-  const swipeAnchorYRef = useRef(0);
-  const didSwipeRef = useRef(false);
+  const drag = useRef({ id: -1, y: 0, moved: false });
+  const hover = useRef({ x: -1, y: -1 });
+  const position = (index: number) => String(index + 1).padStart(2, '0');
 
-  const selectService = useCallback(
-    (nextIdx: number) => {
-      const wrapped = (nextIdx + SERVICES.length) % SERVICES.length;
-      if (wrapped === activeIdx) return;
-      setActiveIdx(wrapped);
-      setSelectionPulse((p) => p + 1);
-      playHudClick(wrapped - activeIdx);
-    },
-    [activeIdx, playHudClick]
-  );
+  const moveTo = (next: number) => {
+    const item = SERVICES[(next + SERVICES.length) % SERVICES.length];
+    if (item === activeService) return;
+    playHudClick(Math.sign(next - activeIdx));
+    onSelectService(item);
+  };
 
-  const activeService = SERVICES[activeIdx] ?? SERVICES[0];
-  const leftProject =
-    PROJECTS.find((p) => p.id === activeService.leftProjectId) ?? PROJECTS[0];
-  const rightProject =
-    PROJECTS.find((p) => p.id === activeService.rightProjectId) ?? PROJECTS[1];
-
-  const handleKeyDown = (e: React.KeyboardEvent<HTMLElement>) => {
-    if (e.key === 'ArrowUp') {
-      e.preventDefault();
-      selectService(activeIdx - 1);
-    } else if (e.key === 'ArrowDown') {
-      e.preventDefault();
-      selectService(activeIdx + 1);
+  const handleKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
+    switch (event.key) {
+      case 'ArrowUp': moveTo(activeIdx - 1); break;
+      case 'ArrowDown': moveTo(activeIdx + 1); break;
+      case 'Home': moveTo(0); break;
+      case 'End': moveTo(SERVICES.length - 1); break;
+      case 'Enter':
+      case ' ': action.current?.click(); break;
+      default: return;
     }
+    event.preventDefault();
   };
 
-  // Tactile vertical swipe / drag gesture on the 3D service wheel
-  const handleWheelPointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
-    if (e.pointerType === 'mouse' && e.button !== 0) return;
-    swipePointerIdRef.current = e.pointerId;
-    swipeAnchorYRef.current = e.clientY;
-    didSwipeRef.current = false;
-    e.currentTarget.setPointerCapture(e.pointerId);
+  const startDrag = (event: PointerEvent<HTMLButtonElement>) => {
+    if (!event.isPrimary || event.button !== 0) return;
+    event.currentTarget.setPointerCapture(event.pointerId);
+    drag.current = { id: event.pointerId, y: event.clientY, moved: false };
   };
 
-  const handleWheelPointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
-    if (swipePointerIdRef.current !== e.pointerId) return;
-    const dy = e.clientY - swipeAnchorYRef.current;
-    const STEP_THRESHOLD = 38;
-
-    if (Math.abs(dy) >= STEP_THRESHOLD) {
-      didSwipeRef.current = true;
-      const step = dy < 0 ? 1 : -1;
-      selectService(activeIdx + step);
-      swipeAnchorYRef.current = e.clientY;
-      setDragNudge(0);
-    } else {
-      setDragNudge(Math.max(-14, Math.min(14, dy * 0.36)));
+  const handleDrag = (event: PointerEvent<HTMLDivElement>) => {
+    const pointer = drag.current;
+    if (pointer.id !== event.pointerId) return;
+    const dy = event.clientY - pointer.y;
+    if (Math.abs(dy) < 38) {
+      setDragNudge(Math.max(-14, Math.min(14, dy * .36)));
+      return;
     }
-  };
-
-  const handleWheelPointerEnd = (e: React.PointerEvent<HTMLDivElement>) => {
-    if (swipePointerIdRef.current !== e.pointerId) return;
-    swipePointerIdRef.current = null;
+    pointer.moved = true;
+    pointer.y = event.clientY;
     setDragNudge(0);
-    if (e.currentTarget.hasPointerCapture(e.pointerId)) {
-      e.currentTarget.releasePointerCapture(e.pointerId);
+    moveTo(activeIdx - Math.sign(dy));
+  };
+
+  const endDrag = (event: PointerEvent<HTMLDivElement>) => {
+    if (drag.current.id !== event.pointerId) return;
+    drag.current.id = -1;
+    setDragNudge(0);
+  };
+
+  const handleHover = (event: PointerEvent<HTMLButtonElement>, idx: number) => {
+    if (event.pointerType !== 'mouse' || event.buttons || drag.current.id !== -1) return;
+    // The moving wheel can put a new option under a stationary cursor.
+    const { clientX: x, clientY: y } = event;
+    if (x === hover.current.x && y === hover.current.y) return;
+    hover.current = { x, y };
+    moveTo(idx);
+  };
+
+  const openCredential = (active: CertificateItem) => {
+    onSelectCredential({
+      group: active.category === 'CERTIFICATION' ? 'certificates' : 'achievements',
+      active,
+    });
+  };
+
+  const renderPreview = (preview: ServicePreview, side: number, mobile = false) => {
+    const { title, caption, date } = previewContent(preview);
+    const Icon = activeService.id === 'projects' ? null : ICONS[activeService.id][side];
+    const body = (
+      <>
+        {preview.kind === 'project' ? (
+          <ArtworkVisual
+            image={preview.entry.image}
+            graphicPlate={preview.entry.graphicPlate}
+            alt={preview.entry.imageAlt}
+            title={title}
+            indexLabel={preview.entry.index}
+            className="aspect-[16/10] w-full"
+          />
+        ) : Icon && (
+          <span className="service-emblem aspect-[16/10] w-full">
+            <Icon size={36} strokeWidth={1.5} aria-hidden="true" />
+            <span>{caption}</span>
+            <span>{date}</span>
+          </span>
+        )}
+        <span className="flex items-center justify-between gap-2 border-t border-[var(--border-hairline)] px-3 py-2 text-[10px]">
+          <span className="font-semibold tracking-[0.08em] text-[var(--ink-primary)] uppercase">
+            {title}
+          </span>
+          <ArrowUpRight size={14} aria-hidden="true" className="shrink-0 text-[var(--ink-muted)] transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
+        </span>
+      </>
+    );
+    const cardStyle = 'group block w-full cursor-pointer overflow-hidden border text-left transition-colors hover:border-[var(--ink-primary)] ' +
+      (mobile
+        ? 'border-[var(--border-hairline)] bg-[var(--bg-surface)]'
+        : 'max-w-[250px] border-[var(--border-strong)] shadow-[0_24px_60px_rgba(0,0,0,0.85)] ' +
+          (side ? 'bg-[var(--bg-elevated)]' : 'bg-[var(--bg-surface)]'));
+    const direction = side ? 1 : -1;
+    const animation = mobile ? {} : {
+      initial: { opacity: 0, x: direction * 32, y: 12, scale: .92 },
+      animate: { opacity: 1, x: 0, y: 0, scale: 1 },
+      exit: { opacity: 0, x: direction * 20, scale: .94 },
+      transition: { type: 'spring' as const, stiffness: 320, damping: 28 },
+      whileHover: { scale: 1.03, y: -3 },
+    };
+
+    if (preview.kind === 'project') {
+      return (
+        <motion.button
+          key={preview.entry.id}
+          {...animation}
+          type="button"
+          className={cardStyle}
+          onClick={() => { playHudClick(1); onSelectProject(preview.entry); }}
+        >
+          {body}
+        </motion.button>
+      );
     }
+    return (
+      <motion.a
+        key={preview.entry.id}
+        {...animation}
+        className={cardStyle}
+        href={preview.kind === 'experience' ? '#' + preview.entry.id : '#certificates'}
+        onClick={() => {
+          playHudClick(1);
+          if (preview.kind === 'credential') openCredential(preview.entry);
+        }}
+      >
+        {body}
+      </motion.a>
+    );
   };
 
   return (
     <section
       id="services"
-      tabIndex={0}
-      onKeyDown={handleKeyDown}
-      aria-label="Interactive Service Selector Menu"
-      className="relative scroll-mt-16 overflow-hidden border-b border-[var(--border-hairline)] bg-[var(--bg-canvas)] py-20 transition-colors duration-300 focus:outline-none sm:py-24 lg:py-32"
+      aria-labelledby="services-title"
+      className="relative scroll-mt-16 overflow-hidden border-b border-[var(--border-hairline)] bg-[var(--bg-canvas)] py-20 transition-colors duration-300 sm:py-24 lg:py-32"
     >
-      {/* Subtle Ambient Vertical Spotlight adapting to Dark/Light polarity */}
       <div
         aria-hidden="true"
         className="pointer-events-none absolute inset-0"
@@ -101,67 +200,49 @@ export function ServiceGameMenu({
         }}
       />
 
-      {/* TOP HEADER: ▪ SERVICE ▪ + Game HUD Controls (>= 44px touch targets on mobile) */}
+      {/* Menu controls */}
       <div className="relative z-20 mx-auto max-w-[1380px] px-5 sm:px-8 lg:px-12">
         <div className="flex flex-col items-center text-center">
           <div className="flex items-center gap-3 font-mono text-[10px] font-medium tracking-[0.26em] text-[var(--ink-muted)] uppercase">
             <span className="h-[4px] w-[4px] bg-[var(--ink-muted)]" aria-hidden="true" />
-            <span>What I build</span>
+            <span>Portfolio</span>
             <span className="h-[4px] w-[4px] bg-[var(--ink-muted)]" aria-hidden="true" />
           </div>
 
-          <h2 className="mt-2 uppercase">Services</h2>
+          <h2 id="services-title" className="mt-2 uppercase">Services</h2>
           <div className="mt-4 flex items-center gap-2.5 sm:gap-3">
             <button
               type="button"
-              onClick={() => selectService(activeIdx - 1)}
+              onClick={() => moveTo(activeIdx - 1)}
               aria-label="Previous service"
               className="inline-flex h-11 w-11 items-center justify-center border border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[var(--ink-secondary)] transition-colors hover:border-[var(--ink-primary)] hover:text-[var(--ink-primary)] sm:h-9 sm:w-9 cursor-pointer"
             >
               <ChevronUp className="h-4 w-4 sm:h-3.5 sm:w-3.5" />
             </button>
             <span className="min-w-[54px] font-mono text-[11px] tracking-[0.18em] text-[var(--ink-muted)] uppercase tabular-nums sm:text-[10px]">
-              {activeService.index} / {String(SERVICES.length).padStart(2, '0')}
+              {position(activeIdx)} / {String(SERVICES.length).padStart(2, '0')}
             </span>
             <button
               type="button"
-              onClick={() => selectService(activeIdx + 1)}
+              onClick={() => moveTo(activeIdx + 1)}
               aria-label="Next service"
               className="inline-flex h-11 w-11 items-center justify-center border border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[var(--ink-secondary)] transition-colors hover:border-[var(--ink-primary)] hover:text-[var(--ink-primary)] sm:h-9 sm:w-9 cursor-pointer"
             >
               <ChevronDown className="h-4 w-4 sm:h-3.5 sm:w-3.5" />
             </button>
-            <button
-              type="button"
-              onClick={toggleSfx}
-              aria-pressed={sfxEnabled}
-              aria-label={sfxEnabled ? 'Mute menu sound effects' : 'Enable menu sound effects'}
-              className={`inline-flex h-11 items-center gap-1.5 border px-3 font-mono text-[10px] tracking-[0.14em] uppercase whitespace-nowrap shrink-0 transition-colors sm:h-9 sm:px-2.5 cursor-pointer ${
-                sfxEnabled
-                  ? 'border-[var(--accent-solid)] bg-[var(--accent-solid)] text-[var(--accent-ink)]'
-                  : 'border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[var(--ink-muted)] hover:border-[var(--border-strong)] hover:text-[var(--ink-primary)]'
-              }`}
-            >
-              {sfxEnabled ? (
-                <Volume2 className="h-3.5 w-3.5 sm:h-3 sm:w-3" aria-hidden="true" />
-              ) : (
-                <VolumeX className="h-3.5 w-3.5 sm:h-3 sm:w-3" aria-hidden="true" />
-              )}
-              <span>SFX</span>
-            </button>
           </div>
         </div>
       </div>
 
-      {/* MAIN INTERACTIVE GAME WHEEL STAGE */}
-      <div className="relative mt-8 flex min-h-[300px] w-full items-center justify-center sm:mt-10 sm:min-h-[340px] lg:mt-12 lg:min-h-[380px]">
-        {/* FULL-WIDTH TACTICAL SELECTOR RIBBON BAR (Silver in Dark, Anodized Graphite in Light) */}
+      {/* Wheel */}
+      <div className="service-stage relative mt-8 flex min-h-[300px] w-full items-center justify-center sm:mt-10 sm:min-h-[340px] lg:mt-12 lg:min-h-[380px]">
+        {/* Fixed selection band */}
         <div
           aria-hidden="true"
           className="tactical-service-bar pointer-events-none absolute inset-x-0 top-1/2 z-10 h-[52px] -translate-y-1/2 overflow-hidden border-y border-[var(--border-strong)] shadow-[0_0_40px_rgba(0,0,0,0.14)] sm:h-[64px]"
         >
           <div
-            key={`sheen-${selectionPulse}`}
+            key={activeService.id}
             className="animate-silver-sheen absolute inset-y-0 left-0 w-44"
             style={{
               background:
@@ -171,50 +252,26 @@ export function ServiceGameMenu({
           <div className="absolute inset-x-0 top-0 h-1/2 bg-gradient-to-b from-white/25 to-transparent" />
         </div>
 
-        {/* STAGE INNER CONTAINER: Left Preview + Center Spring 3D Wheel + Right Preview */}
+        {/* Desktop previews flank the wheel. */}
         <div className="relative z-20 mx-auto grid w-full max-w-[1380px] grid-cols-1 items-center gap-6 px-4 sm:px-6 lg:grid-cols-12 lg:px-10">
-          {/* LEFT FLANKING SPRING PREVIEW CARD */}
           <div className="hidden lg:col-span-3 lg:flex lg:justify-start">
             <AnimatePresence mode="wait">
-              <motion.button
-                key={`left-${activeService.id}`}
-                type="button"
-                initial={{ opacity: 0, x: -32, y: 12, scale: 0.92 }}
-                animate={{ opacity: 1, x: 0, y: 0, scale: 1 }}
-                exit={{ opacity: 0, x: -20, scale: 0.94 }}
-                transition={{ type: 'spring', stiffness: 320, damping: 28 }}
-                whileHover={{ scale: 1.03, y: -3 }}
-                onClick={() => onSelectProject(leftProject)}
-                className="group relative w-[250px] overflow-hidden border border-[var(--border-strong)] bg-[var(--bg-surface)] text-left shadow-[0_24px_60px_rgba(0,0,0,0.22)] transition-colors hover:border-[var(--ink-primary)] dark:shadow-[0_24px_60px_rgba(0,0,0,0.85)] cursor-pointer"
-                aria-label={`Open linked project: ${leftProject.title}`}
-              >
-                <ArtworkVisual
-                  image={leftProject.image}
-                  graphicPlate={leftProject.graphicPlate}
-                  alt={leftProject.imageAlt}
-                  title={leftProject.title}
-                  indexLabel={leftProject.index}
-                  className="aspect-[16/10] w-full"
-                />
-                <div className="flex items-center justify-between border-t border-[var(--border-hairline)] bg-[var(--bg-surface)] px-3 py-2 text-[10px]">
-                  <span className="truncate font-semibold tracking-[0.08em] text-[var(--ink-primary)] uppercase">
-                    {leftProject.title}
-                  </span>
-                  <ArrowUpRight className="h-3.5 w-3.5 shrink-0 text-[var(--ink-muted)] transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-[var(--ink-primary)]" />
-                </div>
-              </motion.button>
+              {activeService.previews[0] && renderPreview(activeService.previews[0], 0)}
             </AnimatePresence>
           </div>
 
-          {/* CENTER SPRING 3D PERSPECTIVE SERVICE WHEEL (Vertical Swipe + Tap + Hover) */}
+          {/* 3D wheel */}
           <div
             role="listbox"
-            aria-label="Service capabilities — swipe vertically or tap to switch"
-            onPointerDown={handleWheelPointerDown}
-            onPointerMove={handleWheelPointerMove}
-            onPointerUp={handleWheelPointerEnd}
-            onPointerCancel={handleWheelPointerEnd}
-            className="relative mx-auto h-[290px] w-full max-w-[460px] touch-none select-none sm:h-[320px] sm:max-w-[540px] lg:col-span-6 lg:max-w-none"
+            aria-label="Portfolio categories"
+            aria-activedescendant={'service-' + activeService.id}
+            tabIndex={0}
+            onKeyDown={handleKeyDown}
+            onPointerMove={handleDrag}
+            onPointerUp={endDrag}
+            onPointerCancel={endDrag}
+            onLostPointerCapture={endDrag}
+            className="relative mx-auto h-[290px] w-full max-w-[460px] service-wheel touch-none select-none sm:h-[320px] sm:max-w-[540px] lg:col-span-6 lg:max-w-none"
             style={{ perspective: '900px' }}
           >
             {SERVICES.map((service, idx) => {
@@ -225,13 +282,7 @@ export function ServiceGameMenu({
               const translateY = offset * 56 + dragNudge;
               const rotateX = -offset * 15;
               const scale = isActive ? 1.03 : Math.max(0.84, 1 - absOffset * 0.075);
-              const opacity = isActive
-                ? 1
-                : absOffset === 1
-                  ? 0.48
-                  : absOffset === 2
-                    ? 0.24
-                    : 0.1;
+              const opacity = [1, .58, .36][absOffset] ?? 0;
 
               return (
                 <motion.button
@@ -239,10 +290,12 @@ export function ServiceGameMenu({
                   type="button"
                   role="option"
                   aria-selected={isActive}
-                  onMouseEnter={() => selectService(idx)}
-                  onClick={() => {
-                    if (didSwipeRef.current) return;
-                    selectService(idx);
+                  id={'service-' + service.id}
+                  tabIndex={-1}
+                  onPointerDown={startDrag}
+                  onPointerMove={event => handleHover(event, idx)}
+                  onClick={event => {
+                    if (!event.detail || !drag.current.moved) moveTo(idx);
                   }}
                   animate={{
                     y: translateY,
@@ -260,10 +313,11 @@ export function ServiceGameMenu({
                   className="group absolute top-1/2 left-1/2 flex h-[52px] w-full max-w-[520px] -translate-x-1/2 -translate-y-1/2 items-center justify-center whitespace-nowrap sm:h-[64px] cursor-pointer"
                   style={{
                     zIndex: isActive ? 30 : 20 - absOffset,
+                    pointerEvents: absOffset > 2 ? 'none' : 'auto',
                   }}
                 >
                   {isActive ? (
-                    <span className="relative inline-flex items-center gap-2.5 px-3.5 py-1.5 text-[var(--service-bar-ink)] sm:gap-4 sm:px-5">
+                    <span className="service-selection relative inline-flex items-center gap-1.5 px-2 py-1.5 text-[var(--accent-ink)] sm:gap-4 sm:px-5">
                       {/* Spring Lock-On Corner Reticles */}
                       <motion.span
                         layoutId="service-reticle"
@@ -277,16 +331,16 @@ export function ServiceGameMenu({
                         <span className="absolute bottom-0 right-0 h-2 w-2 border-b-2 border-r-2 border-current sm:h-2.5 sm:w-2.5" />
                       </motion.span>
 
-                      <span className="flex items-center gap-1" aria-hidden="true">
+                      <span className="hidden items-center gap-1 min-[380px]:flex" aria-hidden="true">
                         <span className="h-[3.5px] w-[3.5px] bg-current sm:h-[4px] sm:w-[4px]" />
                         <span className="h-[3.5px] w-[3.5px] bg-current sm:h-[4px] sm:w-[4px]" />
                       </span>
 
-                      <span className="font-display text-[clamp(0.98rem,4.6vw,1.75rem)] font-bold tracking-[-0.02em] uppercase">
+                      <span className="font-display text-[clamp(0.84rem,5cqw,1.75rem)] font-bold tracking-[-0.02em] uppercase">
                         {service.title}
                       </span>
 
-                      <span className="flex items-center gap-1" aria-hidden="true">
+                      <span className="hidden items-center gap-1 min-[380px]:flex" aria-hidden="true">
                         <span className="h-[3.5px] w-[3.5px] bg-current sm:h-[4px] sm:w-[4px]" />
                         <span className="h-[3.5px] w-[3.5px] bg-current sm:h-[4px] sm:w-[4px]" />
                       </span>
@@ -294,9 +348,9 @@ export function ServiceGameMenu({
                   ) : (
                     <span className="inline-flex items-start gap-1.5 text-[var(--ink-secondary)] transition-colors group-hover:text-[var(--ink-primary)]">
                       <span className="mt-1 font-mono text-[9px] text-[var(--ink-muted)] tabular-nums sm:text-[10px]">
-                        [{service.index}]
+                        [{position(idx)}]
                       </span>
-                      <span className="font-display text-[clamp(0.94rem,4.3vw,1.7rem)] font-medium tracking-[-0.01em] uppercase">
+                      <span className="font-display text-[clamp(0.82rem,4.7cqw,1.7rem)] font-medium tracking-[-0.01em] uppercase">
                         {service.title}
                       </span>
                     </span>
@@ -306,114 +360,59 @@ export function ServiceGameMenu({
             })}
           </div>
 
-          {/* RIGHT FLANKING SPRING PREVIEW CARD */}
           <div className="hidden lg:col-span-3 lg:flex lg:justify-end">
             <AnimatePresence mode="wait">
-              <motion.button
-                key={`right-${activeService.id}`}
-                type="button"
-                initial={{ opacity: 0, x: 32, y: 12, scale: 0.92 }}
-                animate={{ opacity: 1, x: 0, y: 0, scale: 1 }}
-                exit={{ opacity: 0, x: 20, scale: 0.94 }}
-                transition={{ type: 'spring', stiffness: 320, damping: 28 }}
-                whileHover={{ scale: 1.03, y: -3 }}
-                onClick={() => onSelectProject(rightProject)}
-                className="group relative w-[250px] overflow-hidden border border-[var(--border-strong)] bg-[var(--bg-elevated)] text-left shadow-[0_24px_60px_rgba(0,0,0,0.22)] transition-colors hover:border-[var(--ink-primary)] dark:shadow-[0_24px_60px_rgba(0,0,0,0.85)] cursor-pointer"
-                aria-label={`Open linked project: ${rightProject.title}`}
-              >
-                <ArtworkVisual
-                  image={rightProject.image}
-                  graphicPlate={rightProject.graphicPlate}
-                  alt={rightProject.imageAlt}
-                  title={rightProject.title}
-                  indexLabel={rightProject.index}
-                  className="aspect-[16/10] w-full"
-                />
-                <div className="flex items-center justify-between border-t border-[var(--border-hairline)] bg-[var(--bg-surface)] px-3 py-2 text-[10px]">
-                  <span className="truncate font-semibold tracking-[0.08em] text-[var(--ink-primary)] uppercase">
-                    {rightProject.title}
-                  </span>
-                  <ArrowUpRight className="h-3.5 w-3.5 shrink-0 text-[var(--ink-muted)] transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-[var(--ink-primary)]" />
-                </div>
-              </motion.button>
+              {activeService.previews[1] && renderPreview(activeService.previews[1], 1)}
             </AnimatePresence>
           </div>
+
         </div>
       </div>
 
-      {/* BOTTOM TACTICAL SERVICE BRIEF & MOBILE/TABLET PREVIEW PAIR */}
-      <div className="relative z-20 mx-auto mt-8 max-w-[920px] px-5 text-center sm:mt-10 sm:px-6">
+      <div className="service-brief relative z-20 mx-auto mt-8 max-w-[920px] px-5 text-center sm:mt-10 sm:px-6">
         <AnimatePresence mode="wait">
           <motion.div
-            key={`brief-${activeService.id}`}
+            key={activeService.id}
+            aria-live="polite"
             initial={{ opacity: 0, y: 8 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -6 }}
             transition={{ duration: 0.2 }}
           >
             <p className="font-mono text-[10.5px] tracking-[0.14em] text-[var(--ink-muted)] uppercase sm:text-[11px]">
-              [{activeService.index}] {activeService.shortTag}
-              <span aria-hidden="true" className="mx-2 opacity-50">
-                ·
-              </span>
-              <span className="font-semibold text-[var(--ink-primary)]">
-                {activeService.metric}
-              </span>
+              [{position(activeIdx)}] {activeService.previews.map(item => previewContent(item).caption).join(' · ')}
             </p>
-
             <p className="mx-auto mt-3 max-w-2xl text-sm leading-relaxed text-[var(--ink-secondary)]">
               {activeService.description}
-            </p>
-
-            <p className="mt-4 text-xs leading-relaxed text-[var(--ink-muted)]">
-              {activeService.deliverables.join('  ·  ')}
             </p>
           </motion.div>
         </AnimatePresence>
 
-        {/* Animated Mobile/Tablet preview pair */}
         <AnimatePresence mode="wait">
           <motion.div
-            key={`mobile-previews-${activeService.id}`}
+            key={activeService.id}
             initial={{ opacity: 0, y: 10 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -6 }}
             transition={{ duration: 0.24, ease: [0.16, 1, 0.3, 1] }}
-            className="mx-auto mt-7 grid max-w-xl grid-cols-2 gap-3 lg:hidden"
+            className="mx-auto mt-7 grid max-w-xl grid-cols-2 items-start gap-3 lg:hidden"
           >
-            {[leftProject, rightProject].map((proj) => (
-              <button
-                key={proj.id}
-                type="button"
-                onClick={() => onSelectProject(proj)}
-                className="group overflow-hidden border border-[var(--border-hairline)] bg-[var(--bg-surface)] text-left transition-colors hover:border-[var(--ink-primary)] cursor-pointer"
-              >
-                <ArtworkVisual
-                  image={proj.image}
-                  graphicPlate={proj.graphicPlate}
-                  alt={proj.imageAlt}
-                  title={proj.title}
-                  indexLabel={proj.index}
-                  className="aspect-[16/10] w-full"
-                />
-                <span className="flex items-center justify-between gap-1.5 border-t border-[var(--border-hairline)] px-2.5 py-2.5 text-[10px] font-semibold text-[var(--ink-primary)] uppercase">
-                  <span className="truncate">{proj.title}</span>
-                  <ArrowUpRight className="h-3 w-3 shrink-0 text-[var(--ink-muted)]" aria-hidden="true" />
-                </span>
-              </button>
-            ))}
+            {activeService.previews.map((preview, side) => renderPreview(preview, side, true))}
           </motion.div>
         </AnimatePresence>
 
-        <div className="mt-7">
-          <button
-            type="button"
-            onClick={onOpenContact}
-            className="inline-flex min-h-[44px] items-center gap-2 border border-[var(--border-strong)] bg-[var(--bg-surface)] px-5 py-2.5 text-[10.5px] font-semibold tracking-[0.16em] text-[var(--ink-primary)] uppercase whitespace-nowrap shrink-0 transition-colors hover:border-[var(--accent-solid)] hover:bg-[var(--accent-solid)] hover:text-[var(--accent-ink)] cursor-pointer"
-          >
-            [ INQUIRE {activeService.title} ]
-          </button>
-        </div>
+        <a
+          ref={action}
+          href={activeService.href}
+          className="mt-7 inline-flex min-h-[44px] items-center gap-2 rounded-[.65rem] border border-[var(--border-strong)] bg-[var(--bg-surface)] px-5 py-2.5 text-[10.5px] font-semibold tracking-[0.16em] text-[var(--ink-primary)] uppercase transition-colors hover:border-[var(--accent-solid)] hover:bg-[var(--accent-solid)] hover:text-[var(--accent-ink)]"
+          onClick={() => {
+            playHudClick(1);
+            const first = activeService.previews[0];
+            if (first?.kind === 'credential') openCredential(first.entry);
+          }}
+        >
+          [ {activeService.action} ] <ArrowUpRight size={15} aria-hidden="true" />
+        </a>
       </div>
     </section>
   );

@@ -1,6 +1,6 @@
 import { motion } from 'motion/react';
 import { useState } from 'react';
-import { useTheme } from '../context/ThemeContext';
+import { playHudClick } from '../sounds';
 import type { TechToolItem } from '../data/portfolioData';
 
 interface ToolsMarqueeSectionProps {
@@ -183,7 +183,6 @@ function TechEmblem({ iconKey }: { iconKey: TechToolItem['iconKey'] }) {
 }
 
 export function ToolsMarqueeSection({ tools }: ToolsMarqueeSectionProps) {
-  const { playHudClick } = useTheme();
   const [activeTool, setActiveTool] = useState<TechToolItem>(tools[0]);
 
   const midpoint = Math.ceil(tools.length / 2);

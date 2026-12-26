@@ -2,7 +2,7 @@ import { Check, Copy, X } from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
 import { type FormEvent, useEffect, useState } from 'react';
 import { useDialogFocus } from './useDialogFocus';
-import { useTheme } from '../context/ThemeContext';
+import { playHudClick } from '../sounds';
 import { PROFILE } from '../data/portfolioData';
 
 interface ContactDrawerProps {
@@ -22,7 +22,6 @@ export function ContactDrawer({ open, onClose }: ContactDrawerProps) {
   const [email, setEmail] = useState('');
   const [scope, setScope] = useState(SCOPES[0]);
   const [message, setMessage] = useState('');
-  const { playHudClick } = useTheme();
   const dialog = useDialogFocus(open);
   const [error, setError] = useState('');
   const [copied, setCopied] = useState(false);

@@ -104,16 +104,25 @@ export interface CollaborationRow {
   outcome: string;
 }
 
+export type ServicePreview =
+  | { kind: 'experience'; entry: ExperienceItem; activity?: string }
+  | { kind: 'project'; entry: ProjectItem }
+  | { kind: 'credential'; entry: CertificateItem };
+
 export interface ServiceItem {
-  id: string;
-  index: string;
+  id: 'work' | 'projects' | 'community' | 'achievements' | 'certificates';
   title: string;
-  shortTag: string;
   description: string;
-  deliverables: string[];
-  leftProjectId: string;
-  rightProjectId: string;
-  metric: string;
+  action: string;
+  href: string;
+  previews: ServicePreview[];
+}
+
+export type CredentialGroup = 'all' | 'achievements' | 'certificates';
+
+export interface CredentialView {
+  group: CredentialGroup;
+  active: CertificateItem;
 }
 
 export const PROFILE = {
@@ -806,69 +815,6 @@ export const PROJECTS: ProjectItem[] = [
   },
 ];
 
-export const SERVICES: ServiceItem[] = [
-  {
-    id: 'fullstack-engineering',
-    index: '01',
-    title: 'FULL-STACK ENGINEERING',
-    shortTag: 'TypeScript · React · Next.js',
-    description:
-      'Building production-grade web applications from database schema to polished React interfaces—engineered for speed, type safety, and clarity.',
-    deliverables: ['Web Applications', 'API Architecture', 'Auth & RBAC', 'Performance Audits'],
-    leftProjectId: 'kuro-pavilion',
-    rightProjectId: 'velour-atelier',
-    metric: '99 Lighthouse Core',
-  },
-  {
-    id: 'system-architecture',
-    index: '02',
-    title: 'SYSTEM ARCHITECTURE',
-    shortTag: 'Distributed APIs & Data',
-    description:
-      'Designing resilient backend pipelines, atomic transaction workflows, and clean relational schemas that stay predictable under heavy load.',
-    deliverables: ['Microservices (Go/Node)', 'PostgreSQL Modeling', 'Redis Caching', 'Load Testing'],
-    leftProjectId: 'sola-acoustics',
-    rightProjectId: 'forma-ledger',
-    metric: 'Sub-50ms p95 APIs',
-  },
-  {
-    id: 'interactive-3d-web',
-    index: '03',
-    title: 'INTERACTIVE 3D WEB',
-    shortTag: 'Three.js · WebGL · Motion',
-    description:
-      'Crafting GPU-accelerated 3D product showcases, tactile game-inspired HUD interactions, and silky 60 FPS motion choreography.',
-    deliverables: ['Three.js Viewports', 'Procedural Shaders', 'Tactile HUD UI', 'Mobile Touch Physics'],
-    leftProjectId: 'aether-spatial',
-    rightProjectId: 'kinetik-sound',
-    metric: '60 FPS GPU-Locked',
-  },
-  {
-    id: 'cloud-devops',
-    index: '04',
-    title: 'CLOUD & DEVOPS',
-    shortTag: 'Docker · Cloud Run · K8s',
-    description:
-      'Automating containerized deployments, CI/CD release gates, and observability dashboards so teams ship safely with zero downtime.',
-    deliverables: ['Docker Containers', 'Google Cloud Run', 'Kubernetes Scaling', 'CI/CD Pipelines'],
-    leftProjectId: 'monolith-index',
-    rightProjectId: 'sola-acoustics',
-    metric: '99.95% Uptime SLA',
-  },
-  {
-    id: 'ui-ux-engineering',
-    index: '05',
-    title: 'UI/UX ENGINEERING',
-    shortTag: 'Design Systems & Tokens',
-    description:
-      'Translating complex workflows into minimalist dual-theme design systems, accessible component libraries, and razor-sharp responsive layouts.',
-    deliverables: ['Dual-Theme Tokens', 'Component Libraries', 'WCAG Accessibility', 'Micro-Interactions'],
-    leftProjectId: 'nord-foundry',
-    rightProjectId: 'struktur-monograph',
-    metric: '-41% User Friction',
-  },
-];
-
 export const CERTIFICATES: CertificateItem[] = [
   {
     id: 'cert-01',
@@ -941,6 +887,59 @@ export const CERTIFICATES: CertificateItem[] = [
     summary:
       'Deep practical certification covering relational normalization, composite B-tree/GIN indexing, transaction isolation levels, and query plan tuning.',
     highlight: 'Indexing · Transactions · SQL Tuning',
+  },
+];
+
+export const CREDENTIAL_GROUPS = {
+  all: CERTIFICATES,
+  achievements: CERTIFICATES.filter(item => item.category !== 'CERTIFICATION'),
+  certificates: CERTIFICATES.filter(item => item.category === 'CERTIFICATION'),
+};
+
+export const SERVICES: ServiceItem[] = [
+  {
+    id: 'work',
+    title: 'Work Experience',
+    description: 'I’ve worked on full-stack applications, cloud infrastructure and backend services.',
+    action: 'View career timeline',
+    href: '#experience',
+    previews: EXPERIENCES.filter(item => item.type === 'EXPERIENCE').slice(0, 2)
+      .map(entry => ({ kind: 'experience', entry })),
+  },
+  {
+    id: 'projects',
+    title: 'Project Experience',
+    description: 'Explore my web applications, interactive 3D work and the systems behind them.',
+    action: 'Browse all projects',
+    href: '#projects',
+    previews: PROJECTS.slice(0, 2).map(entry => ({ kind: 'project', entry })),
+  },
+  {
+    id: 'community',
+    title: 'Organization & Volunteer',
+    description: 'I’ve mentored peers on Git, REST APIs and Docker, and contributed to open-source tools.',
+    action: 'View mentoring experience',
+    href: '#exp-03',
+    previews: [
+      { kind: 'experience', entry: EXPERIENCES[2], activity: 'Peer mentoring' },
+      { kind: 'experience', entry: EXPERIENCES[3], activity: 'Open-source tooling' },
+    ],
+  },
+  {
+    id: 'achievements',
+    title: 'Achievements',
+    description: 'Highlights from national hackathons and software engineering competitions.',
+    action: 'View achievements',
+    href: '#certificates',
+    previews: CREDENTIAL_GROUPS.achievements.slice(0, 2).map(entry => ({ kind: 'credential', entry })),
+  },
+  {
+    id: 'certificates',
+    title: 'Certificates',
+    description: 'My certifications cover cloud infrastructure, backend systems, WebGL and databases.',
+    action: 'View certificates',
+    href: '#certificates',
+    previews: CREDENTIAL_GROUPS.certificates.slice(0, 2).map(entry => ({ kind: 'credential', entry })),
   },
 ];
 

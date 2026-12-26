@@ -1,41 +1,30 @@
 import { Award, ChevronLeft, ChevronRight, ShieldCheck } from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
 import { useRef, useState } from 'react';
-import { useTheme } from '../context/ThemeContext';
-import { PROFILE, type CertificateItem } from '../data/portfolioData';
+import { playHudClick } from '../sounds';
+import { CREDENTIAL_GROUPS, PROFILE, type CredentialView } from '../data/portfolioData';
 
 interface CertificatesCarouselSectionProps {
-  certificates: CertificateItem[];
+  view: CredentialView;
+  onChange: (view: CredentialView) => void;
 }
 
-export function CertificatesCarouselSection({
-  certificates,
-}: CertificatesCarouselSectionProps) {
-  const { playHudClick } = useTheme();
-  const [activeIdx, setActiveIdx] = useState(0);
+export function CertificatesCarouselSection({ view, onChange }: CertificatesCarouselSectionProps) {
   const [direction, setDirection] = useState(1);
   const touchStartX = useRef<number | null>(null);
+  const certificates = CREDENTIAL_GROUPS[view.group];
+  const active = view.active;
+  const activeIdx = certificates.indexOf(active);
 
-  const active = certificates[activeIdx] ?? certificates[0];
-
-  const goPrev = () => {
-    playHudClick(-1);
-    setDirection(-1);
-    setActiveIdx((prev) => (prev - 1 + certificates.length) % certificates.length);
-  };
-
-  const goNext = () => {
-    playHudClick(1);
-    setDirection(1);
-    setActiveIdx((prev) => (prev + 1) % certificates.length);
-  };
-
-  const jumpTo = (idx: number) => {
+  const jumpTo = (idx: number, dir = idx > activeIdx ? 1 : -1) => {
     if (idx === activeIdx) return;
-    playHudClick(idx > activeIdx ? 1 : -1);
-    setDirection(idx > activeIdx ? 1 : -1);
-    setActiveIdx(idx);
+    playHudClick(dir);
+    setDirection(dir);
+    onChange({ ...view, active: certificates[idx] });
   };
+
+  const goPrev = () => jumpTo((activeIdx - 1 + certificates.length) % certificates.length, -1);
+  const goNext = () => jumpTo((activeIdx + 1) % certificates.length, 1);
 
   const handlePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
     if (!e.isPrimary || e.button !== 0) return;
@@ -73,10 +62,23 @@ export function CertificatesCarouselSection({
           <h2 className="mt-2 font-display text-[clamp(1.85rem,4.4vw,3.15rem)] font-bold tracking-[-0.03em] text-[var(--ink-primary)] uppercase">
             CERTIFICATES &amp; ACHIEVEMENTS
           </h2>
-          <p className="mx-auto mt-3 max-w-xl text-sm text-[var(--ink-secondary)]">
-            Verified technical certifications, hackathon recognition, and continuous
-            engineering benchmarks.
-          </p>
+          <div role="group" aria-label="Filter credentials" className="mt-5 inline-flex flex-wrap justify-center gap-1 rounded-2xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] p-1">
+            {(['all', 'achievements', 'certificates'] as const).map(group => (
+              <button
+                key={group}
+                type="button"
+                aria-pressed={view.group === group}
+                className="min-h-10 cursor-pointer px-2 text-xs font-semibold capitalize hover:underline aria-pressed:bg-[var(--accent-solid)] aria-pressed:text-[var(--accent-ink)] sm:px-4 sm:text-sm"
+                onClick={() => {
+                  if (view.group === group) return;
+                  playHudClick();
+                  onChange({ group, active: CREDENTIAL_GROUPS[group][0] });
+                }}
+              >
+                {group}
+              </button>
+            ))}
+          </div>
         </motion.div>
 
         {/* Main Swipeable Carousel Stage */}
@@ -189,7 +191,7 @@ export function CertificatesCarouselSection({
             <button
               type="button"
               onClick={goPrev}
-              aria-label="Previous certificate"
+              aria-label="Previous credential"
               className="inline-flex h-11 w-11 items-center justify-center border border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[var(--ink-primary)] transition-colors hover:border-[var(--ink-primary)] cursor-pointer"
             >
               <ChevronLeft className="h-4 w-4" aria-hidden="true" />
@@ -197,7 +199,7 @@ export function CertificatesCarouselSection({
 
             <div
               role="tablist"
-              aria-label="Select certificate slide"
+              aria-label="Select credential"
               className="flex items-center gap-2"
             >
               {certificates.map((cert, idx) => {
@@ -208,7 +210,7 @@ export function CertificatesCarouselSection({
                     type="button"
                     role="tab"
                     aria-selected={isSelected}
-                    aria-label={`View certificate ${cert.index}: ${cert.title}`}
+                    aria-label={`View ${cert.title}`}
                     onClick={() => jumpTo(idx)}
                     className={`h-2.5 transition-all duration-200 cursor-pointer ${
                       isSelected
@@ -223,7 +225,7 @@ export function CertificatesCarouselSection({
             <button
               type="button"
               onClick={goNext}
-              aria-label="Next certificate"
+              aria-label="Next credential"
               className="inline-flex h-11 w-11 items-center justify-center border border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[var(--ink-primary)] transition-colors hover:border-[var(--ink-primary)] cursor-pointer"
             >
               <ChevronRight className="h-4 w-4" aria-hidden="true" />

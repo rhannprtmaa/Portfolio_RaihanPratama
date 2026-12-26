@@ -2,7 +2,7 @@ import { ArrowLeft, ArrowRight, ArrowUpRight, Code2, Cpu, Eye, X } from 'lucide-
 import { AnimatePresence, motion } from 'motion/react';
 import { useEffect, useState } from 'react';
 import { useDialogFocus } from './useDialogFocus';
-import { useTheme } from '../context/ThemeContext';
+import { playHudClick } from '../sounds';
 import type { ProjectItem } from '../data/portfolioData';
 import { ArtworkVisual } from './ArtworkVisual';
 
@@ -21,7 +21,6 @@ export function CaseStudyModal({
   onNavigate,
   onInquire,
 }: CaseStudyModalProps) {
-  const { playHudClick } = useTheme();
   const dialog = useDialogFocus(Boolean(project));
   const [stageView, setStageView] = useState<'visual' | 'architecture'>('visual');
   const [activeNodeIdx, setActiveNodeIdx] = useState(0);

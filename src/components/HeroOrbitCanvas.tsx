@@ -1,12 +1,10 @@
 import { useEffect, useRef } from 'react';
 import * as THREE from 'three';
-import type { ThemeMode } from '../context/ThemeContext';
 import { PROFILE, type ProjectItem } from '../data/portfolioData';
 
 interface HeroOrbitCanvasProps {
   projects: ProjectItem[];
   isPaused: boolean;
-  theme: ThemeMode;
   onHoverProject: (project: ProjectItem | null) => void;
   onSelectProject: (project: ProjectItem) => void;
 }
@@ -212,13 +210,11 @@ function drawMaskedPortraitTexture(
 export function HeroOrbitCanvas({
   projects,
   isPaused,
-  theme,
   onHoverProject,
   onSelectProject,
 }: HeroOrbitCanvasProps) {
   const mountRef = useRef<HTMLDivElement | null>(null);
   const pausedRef = useRef(isPaused);
-  const themeRef = useRef<ThemeMode>(theme);
   const onHoverRef = useRef(onHoverProject);
   const onSelectRef = useRef(onSelectProject);
   const projectsRef = useRef(projects);
@@ -226,10 +222,6 @@ export function HeroOrbitCanvas({
   useEffect(() => {
     pausedRef.current = isPaused;
   }, [isPaused]);
-
-  useEffect(() => {
-    themeRef.current = theme;
-  }, [theme]);
 
   useEffect(() => {
     onHoverRef.current = onHoverProject;
@@ -657,14 +649,13 @@ export function HeroOrbitCanvas({
         entry.currentScale = THREE.MathUtils.damp(entry.currentScale, targetScale, 8, dt);
         mesh.scale.setScalar(entry.currentScale);
 
-        // Smooth atmospheric dimming behind the person's shoulders (calibrated for both Dark & Light studio polarity)
-        const isLightTheme = themeRef.current === 'light';
+        // Dim cards behind the portrait.
         const brightness = isFront
-          ? (isLightTheme ? 0.88 : 0.8) + easedDepth * 0.2 + (hoveredIndex === i ? 0.08 : 0)
-          : (isLightTheme ? 0.52 : 0.28) + easedDepth * 0.34;
+          ? 0.8 + easedDepth * 0.2 + (hoveredIndex === i ? 0.08 : 0)
+          : 0.28 + easedDepth * 0.34;
         const opacity = isFront
-          ? (isLightTheme ? 0.92 : 0.84) + easedDepth * 0.08
-          : (isLightTheme ? 0.22 : 0.14) + easedDepth * 0.42;
+          ? 0.84 + easedDepth * 0.08
+          : 0.14 + easedDepth * 0.42;
 
         _tintColor.setRGB(
           Math.min(1, brightness),
